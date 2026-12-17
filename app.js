@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = (selector) => document.querySelector(selector);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -111,9 +112,13 @@ renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.28;
+renderer.toneMappingExposure = 1.18;
 
-scene.environment = null;
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+const studioEnvironment = new RoomEnvironment(renderer);
+scene.environment = pmremGenerator.fromScene(studioEnvironment, .035).texture;
+studioEnvironment.dispose();
+pmremGenerator.dispose();
 const sky = new Sky();
 sky.scale.setScalar(500);
 scene.add(sky);
@@ -710,7 +715,7 @@ function addTrees(){
   ];
   spots.forEach((position,index)=>{
     const item=createTree(index);
-    const scale=.88+(index%5)*.1;
+    const scale=1.22+(index%5)*.13;
     item.root.scale.setScalar(scale);
     item.root.position.set(position[0],-.05,position[1]);
     scene.add(item.root);
@@ -798,13 +803,6 @@ function addWorldArchitecture(){
   const pavilionSign=makeSprite('THE CREATIVE PAVILION','A PLACE FOR IDEAS',540);pavilionSign.position.set(0,10,0);pavilionSign.scale.set(10.5,2.2,1);pavilion.add(pavilionSign);
 }
 
-  // A dedicated vehicle arrival court keeps the car clear of the central monument.
-  const arrival=new THREE.Mesh(new THREE.CircleGeometry(4.8,64),materials.asphalt);
-  arrival.rotation.x=-Math.PI/2;arrival.position.set(14,.045,-19);arrival.receiveShadow=true;scene.add(arrival);
-  const arrivalEdge=new THREE.Mesh(new THREE.TorusGeometry(4.66,.12,10,72),materials.brass);
-  arrivalEdge.rotation.x=Math.PI/2;arrivalEdge.position.set(14,.08,-19);scene.add(arrivalEdge);
-  const arrivalInset=new THREE.Mesh(new THREE.TorusGeometry(3.85,.04,8,72),materials.cream);
-  arrivalInset.rotation.x=Math.PI/2;arrivalInset.position.set(14,.09,-19);scene.add(arrivalInset);
 
 function initMap(){
   $('#map-list').innerHTML=sections.map(s=>'<button class="map-row" data-dest="'+s.id+'">'+s.label+' <span>↗</span></button>').join('');
@@ -1030,8 +1028,8 @@ function updateCar(dt){
 function updateCamera(dt){
   if(!carRig)return;
   const followHeading=heading+cameraOrbit;
-  const distance=9.8;
-  const height=4.25+cameraPitch*3.4;
+  const distance=8.9;
+  const height=3.9+cameraPitch*3.2;
   const target=new THREE.Vector3(carRig.position.x,carRig.position.y+1.1,carRig.position.z);
   const desired=new THREE.Vector3(
     carRig.position.x-Math.sin(followHeading)*distance,
