@@ -198,8 +198,8 @@ function makeRoad(points,width=7){
     leftPts.push(p.clone().addScaledVector(n,width/2-.12).setY(.055));
     rightPts.push(p.clone().addScaledVector(n,-width/2+.12).setY(.055));
   }
-  const edge1=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftPts),segments/4,.055,5,false),edgeMat);
-  const edge2=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts),segments/4,.055,5,false),edgeMat);
+  const edge1=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftPts),leftPts.length-1,.055,5,false),edgeMat);
+  const edge2=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts),rightPts.length-1,.055,5,false),edgeMat);
   scene.add(edge1,edge2);
   const dashMat=new THREE.MeshStandardMaterial({color:0xf2e5c8,emissive:0x403b2f,emissiveIntensity:.1});
   for(let i=0;i<segments;i+=12){
