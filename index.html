@@ -1,41 +1,113 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#10151d"><meta name="description" content="AMIR SAEID DEHGHAN — Multimedia Artist. An interactive 3D portfolio world.">
-<title>AMIR SAEID DEHGHAN — 3D Portfolio</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#e6c7a7">
+<meta name="description" content="AMIR SAEID DEHGHAN — Multimedia Artist. A drivable 3D portfolio world.">
+<title>AMIR SAEID DEHGHAN — Interactive 3D Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="loading"><div class="load-mark">ASD<span>®</span></div><div class="load-track"><i id="load-progress"></i></div><p id="load-status">BUILDING YOUR WORLD</p></div>
-<main id="world"><canvas id="scene" aria-label="Interactive 3D portfolio world"></canvas></main>
-<div class="grain"></div>
-<header class="topbar">
-  <a class="brand" href="#" id="brand-home"><span class="brand-mark">ASD</span><span>AMIR SAEID DEHGHAN<small>MULTIMEDIA ARTIST</small></span></a>
-  <div class="top-actions"><button class="quiet-btn" id="map-toggle">WORLD MAP <kbd>M</kbd></button><button class="quiet-btn" id="sound-toggle">SOUND <span id="sound-state">OFF</span></button><button class="menu-btn" id="menu-toggle" aria-label="Open menu"><i></i><i></i></button></div>
-</header>
-<section class="intro" id="intro">
-  <div class="intro-kicker"><span class="live-dot"></span> INTERACTIVE 3D PORTFOLIO · 2026</div>
-  <h1>DRIVE INTO<br><em>MY WORLD.</em></h1>
-  <p>A creative universe of art, technology, moving images and interactive experiences. Take the wheel and explore.</p>
-  <button class="start-btn" id="start-drive"><span>START EXPLORING</span><b>↗</b></button>
-  <div class="intro-foot">DESIGNED & BUILT BY AMIR SAEID DEHGHAN</div>
-</section>
-<div class="hud" id="hud">
-  <div class="hud-left"><span class="hud-label">CURRENT LOCATION</span><strong id="location-name">THE CREATIVE WORLD</strong></div>
-  <div class="speed"><strong id="speed-value">000</strong><span>KM/H</span></div>
-  <div class="hud-right"><span class="hud-label">DISCOVERED</span><strong id="discovered-count">00 / 34</strong></div>
+<div id="loading" aria-live="polite">
+  <div class="loader-brand">ASD<span>®</span></div>
+  <div class="loader-caption">BUILDING THE WORLD</div>
+  <div class="loader-track"><i id="load-progress"></i></div>
+  <p id="load-status">PREPARING THE VEHICLE</p>
 </div>
-<div class="controls-hint" id="controls-hint"><span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span><span>DRIVE</span><span class="hint-sep">·</span><span class="keycap">SHIFT</span><span>BOOST</span><span class="hint-sep">·</span><span class="keycap">ENTER</span><span>EXPLORE</span></div>
-<div class="mobile-controls" id="mobile-controls"><div class="steer"><button data-key="ArrowLeft">‹</button><button data-key="ArrowRight">›</button></div><div class="pedals"><button data-key="ArrowUp">▲</button><button data-key="ArrowDown">▼</button></div></div>
+
+<main id="world"><canvas id="scene" aria-label="Interactive 3D portfolio world"></canvas></main>
+<div class="film-grain"></div>
+<div class="vignette"></div>
+
+<header class="topbar">
+  <a class="brand" href="#" id="brand-home" aria-label="Return home">
+    <span class="brand-mark">ASD</span>
+    <span class="brand-word">AMIR SAEID DEHGHAN<small>MULTIMEDIA ARTIST</small></span>
+  </a>
+  <div class="top-actions">
+    <button class="top-link" id="map-toggle"><span class="tiny-dot"></span> WORLD MAP <kbd>M</kbd></button>
+    <button class="top-link" id="sound-toggle">SOUND <span id="sound-state">OFF</span></button>
+    <button class="menu-toggle" id="menu-toggle" aria-label="Open navigation"><i></i><i></i></button>
+  </div>
+</header>
+
+<section class="intro" id="intro">
+  <div class="intro-overline"><span class="live-dot"></span> INTERACTIVE PORTFOLIO / 2026</div>
+  <h1>IDEAS IN<br><em>MOTION.</em></h1>
+  <p>Art, technology and imagination — brought together in a world you can explore. Take the wheel.</p>
+  <button class="start-button" id="start-drive"><span>ENTER THE WORLD</span><b>↗</b></button>
+  <div class="intro-hint"><span class="key-pill">W</span><span class="key-pill">A</span><span class="key-pill">S</span><span class="key-pill">D</span><small>TO DRIVE</small></div>
+  <div class="intro-credit">A PERSONAL WORLD BY AMIR SAEID DEHGHAN</div>
+</section>
+
+<div class="hud" id="hud">
+  <div class="hud-place"><small>YOU ARE EXPLORING</small><strong id="location-name">THE CREATIVE WORLD</strong></div>
+  <div class="hud-speed"><strong id="speed-value">000</strong><span>KM/H</span></div>
+  <div class="hud-progress"><small>PROJECTS DISCOVERED</small><strong id="discovered-count">00 / 35</strong></div>
+</div>
+
+<div class="controls-hint" id="controls-hint">
+  <span class="control-group"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><small>DRIVE</small></span>
+  <span class="control-divider"></span>
+  <span class="control-group"><kbd>SHIFT</kbd><small>BOOST</small></span>
+  <span class="control-divider"></span>
+  <span class="control-group"><kbd>ENTER</kbd><small>INTERACT</small></span>
+  <span class="control-divider"></span>
+  <span class="control-group"><kbd>M</kbd><small>MAP</small></span>
+</div>
+
+<div class="mobile-controls" id="mobile-controls">
+  <div class="steering-pad"><button data-key="ArrowLeft" aria-label="Steer left">‹</button><button data-key="ArrowRight" aria-label="Steer right">›</button></div>
+  <div class="pedal-pad"><button data-key="ArrowDown" aria-label="Brake">▼</button><button data-key="ArrowUp" aria-label="Accelerate">▲</button></div>
+</div>
+
 <div class="toast" id="toast">WELCOME TO MY WORLD</div>
-<div class="map-panel" id="map-panel"><div class="panel-head"><span>WORLD MAP</span><button data-close="map-panel">×</button></div><div id="map-list"></div><p>Choose a destination to navigate there.</p></div>
-<aside class="side-menu" id="side-menu"><button class="close-menu" id="close-menu">×</button><div class="menu-eyebrow">NAVIGATE THE WORLD</div><button data-section="about">01 <span>ABOUT ME</span> ↗</button><button data-section="expertise">02 <span>EXPERTISE</span> ↗</button><button data-section="courses">03 <span>COURSES & CERTIFICATIONS</span> ↗</button><button data-section="portfolio">04 <span>PORTFOLIO</span> ↗</button><button data-section="projects">05 <span>WEBSITES & PROJECTS</span> ↗</button><button data-section="books">06 <span>MY BOOKS</span> ↗</button><button data-section="contact">07 <span>CONTACT</span> ↗</button><div class="menu-foot">AMIR SAEID DEHGHAN · 2026</div></aside>
-<div class="modal-backdrop" id="modal-backdrop"><article class="content-modal" id="content-modal"><button class="modal-close" id="modal-close">×</button><div class="modal-content" id="modal-content"></div></article></div>
-<div class="project-card" id="project-card"><button class="project-close" id="project-close">×</button><div class="project-tag" id="project-tag">SELECTED PROJECT</div><h2 id="project-title">Project title</h2><p id="project-description"></p><a id="project-link" href="#" target="_blank" rel="noopener">OPEN PROJECT ↗</a><span class="project-number" id="project-number">01</span></div>
-<footer class="bottomline"><span>© 2026 AMIR SAEID DEHGHAN</span><span>ART × TECHNOLOGY × IMAGINATION</span><a href="https://github.com/saaeiddev" target="_blank" rel="noopener">GITHUB ↗</a></footer>
+
+<aside class="map-panel" id="map-panel">
+  <div class="panel-heading"><span>WORLD MAP</span><button data-close="map-panel" aria-label="Close map">×</button></div>
+  <div id="map-list"></div>
+  <p>Choose a destination to travel there.</p>
+</aside>
+
+<aside class="side-menu" id="side-menu">
+  <button class="close-menu" id="close-menu" aria-label="Close menu">×</button>
+  <div class="menu-overline">EXPLORE THE PORTFOLIO</div>
+  <button data-section="about"><small>01</small><span>ABOUT ME</span><b>↗</b></button>
+  <button data-section="expertise"><small>02</small><span>EXPERTISE</span><b>↗</b></button>
+  <button data-section="courses"><small>03</small><span>COURSES & CERTIFICATIONS</span><b>↗</b></button>
+  <button data-section="portfolio"><small>04</small><span>PORTFOLIO</span><b>↗</b></button>
+  <button data-section="projects"><small>05</small><span>WEBSITES & PROJECTS</span><b>↗</b></button>
+  <button data-section="books"><small>06</small><span>MY BOOKS</span><b>↗</b></button>
+  <button data-section="contact"><small>07</small><span>CONTACT</span><b>↗</b></button>
+  <div class="menu-bottom">AMIR SAEID DEHGHAN <span>© 2026</span></div>
+</aside>
+
+<div class="modal-backdrop" id="modal-backdrop">
+  <article class="content-modal" id="content-modal">
+    <button class="modal-close" id="modal-close" aria-label="Close content">×</button>
+    <div class="modal-content" id="modal-content"></div>
+  </article>
+</div>
+
+<aside class="project-card" id="project-card">
+  <button class="project-close" id="project-close" aria-label="Close project">×</button>
+  <div class="project-index" id="project-number">01 / 35</div>
+  <div class="project-tag" id="project-tag">SELECTED PROJECT</div>
+  <h2 id="project-title">Project title</h2>
+  <p id="project-description"></p>
+  <a id="project-link" href="#" target="_blank" rel="noopener noreferrer">VISIT PROJECT ↗</a>
+</aside>
+
+<footer class="bottomline">
+  <span>© 2026 AMIR SAEID DEHGHAN</span>
+  <span>ART <i>×</i> TECHNOLOGY <i>×</i> IMAGINATION</span>
+  <a href="https://github.com/saaeiddev" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+</footer>
 <script type="module" src="./app.js"></script>
-</body></html>
+</body>
+</html>
