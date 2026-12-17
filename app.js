@@ -79,7 +79,8 @@ const sections = [
 ];
 
 const ASSETS = {
-  car:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb',
+  vehicle:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb',
+  car:'https://cdn.mint.gg/owned-artifacts/ccf62d51ba387661730e1a3e973722a0258295c9f859d4754fec6b9f4bd6a578',
   brain:'https://cdn.mint.gg/owned-artifacts/3d9baedfa0048146c5822d10afe9e1b92935e15fc7d230970c889ad32eab848c',
   eye:'https://cdn.mint.gg/owned-artifacts/b73fb12ed8b3bcd9817ca430bfd30ef80fc65a09293ab2f33a143c9448b9a98e',
   camera:'https://cdn.mint.gg/owned-artifacts/45f15de2d2c7a75fcec0af6fe8ba571bacf1ff18066f5be2dd3eb19b096226e9',
@@ -421,10 +422,10 @@ function createProjectObject(index){
   if(template){
     const model=fitClone(template,2.55);
     model.position.y+=.08;
-    holder.add(model);
+    holder.add(model);holder.userData.loadedAsset=p.asset;
     modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
   }else{
-    const marker=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,2),materials.coral);marker.position.y=1.2;marker.castShadow=true;holder.add(marker);
+    const marker=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,2),materials.coral);marker.position.y=1.2;marker.castShadow=true;marker.userData.fallbackMarker=true;holder.add(marker);
   }
   const glow=new THREE.PointLight(0xd9edb1,.34,6);glow.position.set(0,2.1,0);g.add(glow);
   projectObjects.push(g);
@@ -450,7 +451,16 @@ function addTrees(){
 function addGrassAndFlowers(){
   const bladeGeo=new THREE.ConeGeometry(.095,.8,5);
   const grassMats=[0x617f59,0x789268,0x9cae7b,0x4c7252].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-  const flowers=[0xdba59b,0xe7d39c,0xe9e7d0,0xb6c7a2].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}));
+  const bladeCounts=[420,420,420,420];
+  const bladeMeshes=bladeGeo&&grassMats.map((m,i)=>new THREE.InstancedMesh(bladeGeo,m,bladeCounts[i]));
+  bladeMeshes.forEach(mesh=>{mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)});
+  const dummy=new THREE.Object3D();
+  const placed=[0,0,0,0];
+  const flowerGeo=new THREE.SphereGeometry(.11,10,8);
+  const flowerMats=[0xdba59b,0xe7d39c,0xe9e7d0,0xb6c7a2].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}));
+  const flowerMeshes=flowerMats.map(m=>new THREE.InstancedMesh(flowerGeo,m,75));
+  flowerMeshes.forEach(mesh=>{mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);scene.add(mesh)});
+  const fPlaced=[0,0,0,0];
   for(let patch=0;patch<55;patch++){
     const x=(Math.random()-.5)*178,z=(Math.random()-.5)*175;
     if(Math.abs(x)<15&&Math.abs(z)<18)continue;
@@ -458,16 +468,17 @@ function addGrassAndFlowers(){
     const count=12+Math.floor(Math.random()*18);
     for(let i=0;i<count;i++){
       const a=Math.random()*Math.PI*2,r=Math.random()*4.5;
-      const blade=new THREE.Mesh(bladeGeo,grassMats[Math.floor(Math.random()*grassMats.length)]);
-      blade.position.set(x+Math.cos(a)*r,.34,z+Math.sin(a)*r);
-      blade.rotation.z=(Math.random()-.5)*.4;blade.rotation.y=Math.random()*Math.PI;blade.scale.set(.65+Math.random()*.5,.65+Math.random()*.75,.65+Math.random()*.5);
-      scene.add(blade);
-      if(i%7===0){
-        const flower=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),flowers[Math.floor(Math.random()*flowers.length)]);
-        flower.position.set(blade.position.x,blade.position.y+.3,blade.position.z);flower.scale.set(1,.4,1);scene.add(flower);
-      }
+      const kind=Math.floor(Math.random()*4);
+      if(placed[kind]>=bladeCounts[kind])continue;
+      dummy.position.set(x+Math.cos(a)*r,.34,z+Math.sin(a)*r);
+      dummy.rotation.set(0,Math.random()*Math.PI,(Math.random()-.5)*.4);
+      const scale=.65+Math.random()*.55;dummy.scale.set(scale,.65+Math.random()*.8,scale);dummy.updateMatrix();
+      bladeMeshes[kind].setMatrixAt(placed[kind]++,dummy.matrix);
+      if(i%7===0){const f=Math.floor(Math.random()*4);if(fPlaced[f]<75){dummy.position.y=.62;dummy.scale.set(1,.4,1);dummy.updateMatrix();flowerMeshes[f].setMatrixAt(fPlaced[f]++,dummy.matrix)}}
     }
   }
+  bladeMeshes.forEach((mesh,i)=>{mesh.count=placed[i];mesh.instanceMatrix.needsUpdate=true});
+  flowerMeshes.forEach((mesh,i)=>{mesh.count=fPlaced[i];mesh.instanceMatrix.needsUpdate=true});
 }
 
 function makeDisplaySign(text){
@@ -705,7 +716,7 @@ function updateCar(dt){
   carBob+=dt*(5+Math.abs(velocity)*.6);
   carRig.position.y=.15+Math.sin(carBob)*.022*Math.min(1,Math.abs(velocity)/5);
   if(carWheels.length){
-    const spin=velocity*dt*.75;
+    const spin=velocity*dt*1.15;
     carWheels.forEach(w=>{
       w.node.rotation.x=w.base.x+spin;
       w.node.rotation.z=w.base.z+spin*.05;
@@ -757,14 +768,14 @@ function resize(){
 async function boot(){
   bindUI();initMap();addWorldArchitecture();addGrassAndFlowers();
   // Start loading the vehicle and signature trees first; the rest stream in while the visitor can already explore.
-  const carPromise=loadAsset('car');
+  const carPromise=loadAsset('vehicle');
   const treePromise=loadAsset('tree');
   const essential=await Promise.all([carPromise,treePromise]);
   buildCar(essential[0]);
   addTrees();
   updateLoading(60,'VEHICLE AND LANDSCAPE READY');
   // Load the subject-specific models in the background and replace every temporary marker as soon as its GLB arrives.
-  const keysToLoad=['brain','eye','camera','phone','cat','console','controller','atom','robot','mic'];
+  const keysToLoad=['car','brain','eye','camera','phone','cat','console','controller','atom','robot','mic'];
   let completed=0;
   const progressStep=()=>{
     completed++;updateLoading(60+completed/keysToLoad.length*40,'LOADING 3D COLLECTION '+completed+' / '+keysToLoad.length);
@@ -777,11 +788,9 @@ async function boot(){
   projectObjects.forEach((group,index)=>{
     const p=projects[index],holder=group.children.find(c=>c.type==='Group');
     if(!holder||!templates[p.asset])return;
-    const fallback=holder.children.find(o=>o.userData.fallbackMarker);
-    if(fallback)holder.remove(fallback);
     while(holder.children.length)holder.remove(holder.children[0]);
     const model=fitClone(templates[p.asset],2.55);
-    model.position.y+=.08;holder.add(model);modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
+    model.position.y+=.08;holder.add(model);holder.userData.loadedAsset=p.asset;modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
   });
   updateLoading(100,'WORLD READY');
   worldReady=true;
