@@ -7,26 +7,26 @@ const damp = (a, b, lambda, dt) => THREE.MathUtils.damp(a, b, lambda, dt);
 
 const projects = [
   {name:'Interactive 3D Childhood Game Nostalgia',category:'GAMES · 3D WORLD',description:'A playful interactive 3D journey through the games and memories that shaped a generation.',url:'https://saaeiddev.github.io/Video-Game-Nostalgia-/',asset:'console'},
-  {name:'3D Car Engine Explorer',category:'AUTOMOTIVE · ENGINEERING',description:'Explore a detailed 3D car engine and its mechanical systems.',url:'https://amirsaeiddehghan.ir/engine-lab/',asset:'car'},
+  {name:'3D Car Engine Explorer',category:'AUTOMOTIVE · ENGINEERING',description:'Explore a detailed 3D car engine and its mechanical systems.',url:'https://amirsaeiddehghan.ir/engine-lab/',asset:'carProject'},
   {name:'3D Human Brain Atlas',category:'NEUROSCIENCE · 3D ANATOMY',description:'An interactive atlas for exploring the human brain and its structures.',url:'https://saaeiddev.github.io/Neuro-Vista/neurovista-atlas/#/',asset:'brain'},
-  {name:'Galaxy Velocity: Combat Racers',category:'GAME · RACING',description:'A playable sci-fi combat racing experience.',url:'https://saaeiddev.github.io/Galaxy-Velocity-Combat-Racers/',asset:'car'},
+  {name:'Galaxy Velocity: Combat Racers',category:'GAME · RACING',description:'A playable sci-fi combat racing experience.',url:'https://saaeiddev.github.io/Galaxy-Velocity-Combat-Racers/',asset:'carProject'},
   {name:'Azadi Studio',category:'CREATIVE STUDIO',description:'A creative studio for ideas, visual storytelling and digital experiences.',url:'https://azadistudio.ir/',asset:'camera'},
   {name:'Interactive 3D Human Eye Anatomy',category:'ANATOMY · EDUCATION',description:'An interactive 3D exploration of the human eye and visual system.',url:'https://saaeiddev.github.io/Eye/#top',asset:'eye'},
   {name:'Interactive 3D Video Game Museum',category:'GAMES · DIGITAL MUSEUM',description:'A digital museum celebrating video game history, hardware and culture.',url:'https://saaeiddev.github.io/Interactive-Museum-of-Games/#games',asset:'controller'},
   {name:'Iranian Dubbing Artists Gallery',category:'CINEMA · VOICE',description:'An interactive gallery dedicated to Iranian dubbing artists.',url:'https://saaeiddev.github.io/Doobleh/',asset:'mic'},
   {name:'My Cat',category:'PERSONAL · 3D EXPERIENCE',description:'A small interactive 3D experience inspired by Mocha.',url:'https://saaeiddev.github.io/my-cat/',asset:'cat'},
-  {name:'GearWorks — Auto Service',category:'AUTOMOTIVE · 3D',description:'A cinematic interactive automotive workshop experience.',url:'https://saaeiddev.github.io/GearWorks-/',asset:'car'},
+  {name:'GearWorks — Auto Service',category:'AUTOMOTIVE · 3D',description:'A cinematic interactive automotive workshop experience.',url:'https://saaeiddev.github.io/GearWorks-/',asset:'carProject'},
   {name:'MindWave — Neurofeedback Platform',category:'NEUROSCIENCE · WEB APP',description:'An interactive neurofeedback platform and dashboard concept.',url:'https://saaeiddev.github.io/MindWave/?v=601881e#Dashboard',asset:'brain'},
   {name:'Device Repair — 3D Hardware Explorer',category:'TECHNOLOGY · EDUCATION',description:'Explore the components and systems inside everyday devices.',url:'https://saaeiddev.github.io/Device-Repair-/',asset:'phone'},
   {name:'AMIR SAEID DEHGHAN — PERSONAL DESKTOP',category:'PERSONAL WEBSITE · MACOS',description:'A desktop-inspired personal portfolio with folders, windows and interactive navigation.',url:'https://saaeiddev.github.io/Amir-Saeid-Dehghan-Website-2-/',asset:'controller'},
   {name:'Camera — Interactive 3D Camera Explorer',category:'PHOTOGRAPHY · 3D',description:'Explore a detailed interactive camera experience.',url:'https://saaeiddev.github.io/Camera/',asset:'camera'},
   {name:'Lovely iPhone — Interactive 3D iPhone Experience',category:'TECHNOLOGY · 3D',description:'An interactive 3D exploration of the iPhone.',url:'https://saaeiddev.github.io/Lovely-iPhone-/',asset:'phone'},
   {name:'My Health — Personal Wellness & Joy App',category:'WELLNESS · WEB APP',description:'A personal wellness and lifestyle web experience.',url:'https://saaeiddev.github.io/My-Health-App-/',asset:'brain'},
-  {name:'IVI — Interactive 3D Vehicle Simulator',category:'AUTOMOTIVE · SIMULATION',description:'Explore a 3D vehicle, engine bay and diagnostic systems.',url:'https://saaeiddev.github.io/IVI/',asset:'car'},
+  {name:'IVI — Interactive 3D Vehicle Simulator',category:'AUTOMOTIVE · SIMULATION',description:'Explore a 3D vehicle, engine bay and diagnostic systems.',url:'https://saaeiddev.github.io/IVI/',asset:'carProject'},
   {name:'SAEID & MOCHA',category:'GAME · ENDLESS RUNNER',description:'A playable jetpack endless-runner adventure.',url:'https://saaeiddev.github.io/Saeid-Mocha-/',asset:'cat'},
   {name:'World Explorer — Interactive 3D Globe',category:'GEOGRAPHY · 3D',description:'An interactive globe for exploring our world and its countries.',url:'https://saaeiddev.github.io/World-Explorer-/',asset:'globe'},
   {name:'3D Product Manual — Interactive Product Explorer',category:'PRODUCT · 3D',description:'An interactive 3D product manual and exploration experience.',url:'https://saaeiddev.github.io/3D-Product-Manual-Project/',asset:'phone'},
-  {name:'3D Automotive Dashboard Lab',category:'AUTOMOTIVE · INTERFACE',description:'An interactive 3D automotive cockpit and dashboard experience.',url:'https://saaeiddev.github.io/3D-Automotive-Dashboard-Lab/',asset:'car'},
+  {name:'3D Automotive Dashboard Lab',category:'AUTOMOTIVE · INTERFACE',description:'An interactive 3D automotive cockpit and dashboard experience.',url:'https://saaeiddev.github.io/3D-Automotive-Dashboard-Lab/',asset:'carProject'},
   {name:'Chaos Legends',category:'GAME · 3D ACTION',description:'A playable third-person fantasy action shooter.',url:'https://saaeiddev.github.io/Chaos-Legends/',asset:'robot'},
   {name:'AI Playground — Interactive 3D Neural Network Lab',category:'AI · NEURAL NETWORKS',description:'Explore artificial neurons and neural network systems in 3D.',url:'https://saaeiddev.github.io/AI-Playground-/',asset:'brain'},
   {name:'NeuroSeed AI — Iris Neural Network Lab',category:'AI · MACHINE LEARNING',description:'An interactive iris classification and neuron explorer.',url:'https://saaeiddev.github.io/NeuroSeed-Iris-AI/',asset:'eye'},
@@ -79,6 +79,7 @@ const sections = [
 
 const ASSETS = {
   car:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb',
+  carProject:'https://cdn.mint.gg/owned-artifacts/ccf62d51ba387661730e1a3e973722a0258295c9f859d4754fec6b9f4bd6a578',
   brain:'https://cdn.mint.gg/owned-artifacts/3d9baedfa0048146c5822d10afe9e1b92935e15fc7d230970c889ad32eab848c',
   eye:'https://cdn.mint.gg/owned-artifacts/b73fb12ed8b3bcd9817ca430bfd30ef80fc65a09293ab2f33a143c9448b9a98e',
   camera:'https://cdn.mint.gg/owned-artifacts/45f15de2d2c7a75fcec0af6fe8ba571bacf1ff18066f5be2dd3eb19b096226e9',
@@ -103,7 +104,7 @@ const renderer = new THREE.WebGLRenderer({
   alpha:false,
   powerPreference:'high-performance'
 });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -534,7 +535,7 @@ function createProjectObject(index){
   }else{
     const marker=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,2),materials.coral);marker.position.y=1.2;marker.castShadow=true;marker.userData.fallbackMarker=true;holder.add(marker);
   }
-  const glow=new THREE.PointLight(0xd9edb1,.34,6);glow.position.set(0,2.1,0);g.add(glow);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshStandardMaterial({color:0xd9edb1,emissive:0xb4d17d,emissiveIntensity:1.4,roughness:.3}));glow.position.set(0,2.05,0);g.add(glow);
   projectObjects.push(g);
 }
 function placeProjects(){
@@ -922,7 +923,7 @@ function updateCamera(dt){
 
 function animate(){
   requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),.04);
+  const dt=Math.min(clock.getDelta(),.1);
   updateCar(dt);updateCamera(dt);
   const t=clock.elapsedTime;
   if(templates.tree&&t<100000){
@@ -935,7 +936,7 @@ function animate(){
 
 function resize(){
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
+  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.2));
 }
 
 async function boot(){
@@ -951,7 +952,7 @@ async function boot(){
   animate();
   setTimeout(()=>$('#loading').classList.add('done'),350);
 
-  const keysToLoad=['brain','eye','camera','phone','cat','console','controller','atom','robot','mic'];
+  const keysToLoad=['carProject','brain','eye','camera','phone','cat','console','controller','atom','robot','mic'];
   let completed=0;
   const jobs=keysToLoad.map(async key=>{
     await loadAsset(key);
