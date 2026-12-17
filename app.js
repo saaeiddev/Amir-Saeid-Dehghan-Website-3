@@ -170,6 +170,7 @@ let dragActive = false;
 let lastPointerMove = 0;
 let engineAudio = null;
 let soundEnabled = false;
+const treeCanopies = [];
 
 function updateLoading(percent, status) {
   const progress = $('#load-progress');
@@ -645,22 +646,75 @@ function hydrateHubDisplays(){
 }
 
 function addTrees(){
-  if(!templates.tree)return;
+  const bark=new THREE.MeshStandardMaterial({color:0x68503b,roughness:.93});
+  const branchMat=new THREE.MeshStandardMaterial({color:0x76583e,roughness:.9});
+  const pineMats=[0x385b42,0x456b49,0x52744d].map(color=>new THREE.MeshStandardMaterial({color,roughness:.96}));
+  const leafMats=[0x456744,0x56794d,0x668657,0x78915d].map(color=>new THREE.MeshStandardMaterial({color,roughness:.96}));
+  const trunkGeo=new THREE.CylinderGeometry(.2,.36,3.8,16,1);
+  const pineGeos=[
+    new THREE.ConeGeometry(1.75,2.65,32,12),
+    new THREE.ConeGeometry(1.48,2.5,32,12),
+    new THREE.ConeGeometry(1.16,2.28,32,12)
+  ];
+  const crownGeo=new THREE.SphereGeometry(1,24,18);
+  function addBranch(parent,start,end,radius){
+    const direction=end.clone().sub(start);
+    const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.68,radius,direction.length(),10,1),branchMat);
+    mesh.position.copy(start).add(end).multiplyScalar(.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
+    parent.add(mesh);
+  }
+  function createTree(index){
+    const root=new THREE.Group();
+    const height=3.8+(index%4)*.22;
+    const trunk=new THREE.Mesh(trunkGeo,bark);
+    trunk.position.y=1.9;root.add(trunk);
+    const crown=new THREE.Group();crown.position.y=0;root.add(crown);
+    if(index%3===0){
+      for(let layer=0;layer<3;layer++){
+        const pine=new THREE.Mesh(pineGeos[layer],pineMats[(index+layer)%pineMats.length]);
+        pine.position.y=2.55+layer*1.02;
+        pine.scale.setScalar(.94+(index%2)*.08);
+        crown.add(pine);
+      }
+      const tip=new THREE.Mesh(new THREE.ConeGeometry(.28,.65,20,8),pineMats[(index+1)%pineMats.length]);
+      tip.position.y=5.85;crown.add(tip);
+    }else{
+      const offsets=[
+        [0,4.25,0,1.18,1.05,1.08],
+        [-.82,3.72,.1,.9,.92,.88],
+        [.84,3.83,-.05,.94,.98,.9],
+        [-.25,4.75,.62,.88,.88,.82],
+        [.46,4.62,-.6,.92,.9,.9],
+        [-.72,4.45,-.58,.78,.82,.82],
+        [.77,4.38,.62,.82,.82,.84]
+      ];
+      offsets.forEach((p,i)=>{
+        const leaf=new THREE.Mesh(crownGeo,leafMats[(index+i)%leafMats.length]);
+        leaf.position.set(p[0],p[1],p[2]);
+        leaf.scale.set(p[3],p[4],p[5]);
+        crown.add(leaf);
+      });
+      addBranch(root,new THREE.Vector3(0,2.35,0),new THREE.Vector3(-.8,3.45,.12),.15);
+      addBranch(root,new THREE.Vector3(0,2.65,0),new THREE.Vector3(.88,3.55,-.08),.15);
+      addBranch(root,new THREE.Vector3(0,2.85,0),new THREE.Vector3(.35,3.9,.62),.12);
+      addBranch(root,new THREE.Vector3(0,2.75,0),new THREE.Vector3(-.45,4.0,-.64),.12);
+    }
+    root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
+    return {root,crown};
+  }
   const spots=[
-    [-28,-34],[-35,-20],[-32,9],[-29,42],[29,-34],[34,-18],[31,14],[34,43],
-    [-58,-62],[-63,2],[-58,59],[58,-61],[62,1],[60,60],
+    [-28,-34],[-36,-10],[-31,18],[-30,45],[29,-36],[35,-12],[32,19],[31,45],
+    [-57,-62],[-61,2],[-60,59],[58,-61],[63,1],[60,61],
     [-132,-76],[-145,8],[-126,84],[-77,142],[12,151],[86,137],[146,72],[151,-20],[132,-100],[-12,-146]
   ];
-  spots.forEach((p,i)=>{
-    const tree=templates.tree.clone(true);
-    const bounds=new THREE.Box3().setFromObject(tree);
-    const size=bounds.getSize(new THREE.Vector3());
-    const max=Math.max(size.x,size.y,size.z)||1;
-    const scale=(4.7+(i%4)*.55)/max;
-    tree.scale.setScalar(scale);
-    tree.position.set(p[0],-.05,p[1]);
-    tree.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
-    scene.add(tree);
+  spots.forEach((position,index)=>{
+    const item=createTree(index);
+    const scale=.88+(index%5)*.1;
+    item.root.scale.setScalar(scale);
+    item.root.position.set(position[0],-.05,position[1]);
+    scene.add(item.root);
+    treeCanopies.push({object:item.crown,phase:index*.83,amount:.012+(index%3)*.004});
   });
 }
 
@@ -670,7 +724,7 @@ function addGrassAndFlowers(){
   const grassColors=[0x66835d,0x78936a,0x91a479,0x536f52,0xa5b184];
   const grassMaterials=grassColors.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
   const dummy=new THREE.Object3D();
-  const totalPerColor=120;
+  const totalPerColor=235;
   const grassInstances=grassMaterials.map(m=>{
     const mesh=new THREE.InstancedMesh(bladeGeo,m,totalPerColor);
     mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);return mesh;
@@ -678,13 +732,13 @@ function addGrassAndFlowers(){
   const flowerGeo=new THREE.SphereGeometry(.105,8,6);
   const flowerMaterials=[0xd99a8a,0xe8d8ab,0xe9e4d4,0xb9c9a1].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}));
   const flowerInstances=flowerMaterials.map(m=>{
-    const mesh=new THREE.InstancedMesh(flowerGeo,m,48);
+    const mesh=new THREE.InstancedMesh(flowerGeo,m,82);
     mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);return mesh;
   });
   const grassCounts=grassMaterials.map(()=>0),flowerCounts=flowerMaterials.map(()=>0);
   const nearHub=(x,z)=>sections.some(s=>Math.hypot(x-s.x,z-s.z)<12);
   const nearTrack=(x,z)=>Math.abs(Math.hypot(x,z)-99)<9 || Math.abs(x)<5 || Math.abs(z)<5;
-  for(let i=0;i<3000;i++){
+  for(let i=0;i<4200;i++){
     const x=(Math.random()-.5)*300,z=(Math.random()-.5)*300,r=Math.hypot(x,z);
     if(r>154||r<20||nearHub(x,z)||nearTrack(x,z))continue;
     const kind=Math.floor(Math.random()*grassInstances.length);
@@ -695,7 +749,7 @@ function addGrassAndFlowers(){
     grassInstances[kind].setMatrixAt(grassCounts[kind]++,dummy.matrix);
     if(Math.random()<.12){
       const f=Math.floor(Math.random()*flowerInstances.length);
-      if(flowerCounts[f]<48){
+      if(flowerCounts[f]<82){
         dummy.position.set(x,.61,z);dummy.rotation.set(0,Math.random()*Math.PI*2,0);
         const fs=.65+Math.random()*.65;dummy.scale.set(fs,fs*.6,fs);dummy.updateMatrix();
         flowerInstances[f].setMatrixAt(flowerCounts[f]++,dummy.matrix);
@@ -745,11 +799,11 @@ function addWorldArchitecture(){
 }
 
   // A dedicated vehicle arrival court keeps the car clear of the central monument.
-  const arrival=new THREE.Mesh(new THREE.CircleGeometry(7.2,64),materials.asphalt);
+  const arrival=new THREE.Mesh(new THREE.CircleGeometry(4.8,64),materials.asphalt);
   arrival.rotation.x=-Math.PI/2;arrival.position.set(14,.045,-19);arrival.receiveShadow=true;scene.add(arrival);
-  const arrivalEdge=new THREE.Mesh(new THREE.TorusGeometry(7.05,.14,10,72),materials.brass);
+  const arrivalEdge=new THREE.Mesh(new THREE.TorusGeometry(4.66,.12,10,72),materials.brass);
   arrivalEdge.rotation.x=Math.PI/2;arrivalEdge.position.set(14,.08,-19);scene.add(arrivalEdge);
-  const arrivalInset=new THREE.Mesh(new THREE.TorusGeometry(5.85,.045,8,72),materials.cream);
+  const arrivalInset=new THREE.Mesh(new THREE.TorusGeometry(3.85,.04,8,72),materials.cream);
   arrivalInset.rotation.x=Math.PI/2;arrivalInset.position.set(14,.09,-19);scene.add(arrivalInset);
 
 function initMap(){
@@ -993,9 +1047,7 @@ function animate(){
   const dt=Math.min(clock.getDelta(),.1);
   updateCar(dt);updateCamera(dt);
   const t=clock.elapsedTime;
-  if(templates.tree&&t<100000){
-    // Gentle movement in the environment keeps the world from feeling static.
-  }
+  treeCanopies.forEach(tree=>{tree.object.rotation.z=Math.sin(t*.42+tree.phase)*tree.amount;});
   modelRoots.forEach(m=>{m.object.position.y=m.baseY+Math.sin(t*1.15+m.phase)*.055});
   spinObjects.forEach(o=>{o.rotation.y+=dt*.12});
   renderer.render(scene,camera);
@@ -1009,9 +1061,8 @@ function resize(){
 async function boot(){
   bindUI();initMap();addWorldArchitecture();addGrassAndFlowers();
   const carPromise=loadAsset('car');
-  const treePromise=loadAsset('tree');
-  const essential=await Promise.all([carPromise,treePromise]);
-  buildCar(essential[0]);
+  const carModel=await carPromise;
+  buildCar(carModel);
   addTrees();
   placeProjects();
   updateLoading(45,'THE WORLD IS READY');
