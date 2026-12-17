@@ -72,7 +72,7 @@ const sections = [
   {id:'expertise',label:'EXPERTISE',x:0,z:-53,asset:'camera'},
   {id:'courses',label:'COURSES & CERTIFICATIONS',x:42,z:-34,asset:'atom'},
   {id:'portfolio',label:'PORTFOLIO',x:-47,z:28,asset:'camera'},
-  {id:'projects',label:'WEBSITES & PROJECTS',x:108,z:43,asset:'controller'},
+  {id:'projects',label:'WEBSITES & PROJECTS',x:0,z:48,asset:'controller'},
   {id:'books',label:'MY BOOKS',x:47,z:28,asset:'book'},
   {id:'contact',label:'CONTACT',x:0,z:80,asset:'mic'}
 ];
@@ -210,11 +210,28 @@ function makeRoad(points,width=7){
 }
 
 makeRoad([[-2,103],[-4,72],[0,44],[1,12],[0,-18],[1,-55],[0,-84]],8);
+function makeProjectRingRoad(radius=103,width=8){
+  const road=new THREE.Mesh(new THREE.RingGeometry(radius-width/2,radius+width/2,192),materials.asphalt);
+  road.rotation.x=-Math.PI/2;road.position.y=.035;road.receiveShadow=true;scene.add(road);
+  for(const r of [radius-width/2+.12,radius+width/2-.12]){
+    const edge=new THREE.Mesh(new THREE.TorusGeometry(r,.06,7,192),materials.cream);
+    edge.rotation.x=Math.PI/2;edge.position.y=.075;scene.add(edge);
+  }
+  const dashMat=new THREE.MeshStandardMaterial({color:0xe5d8ba,roughness:.85});
+  for(let i=0;i<72;i++){
+    const a=i/72*Math.PI*2;
+    const dash=new THREE.Mesh(new THREE.BoxGeometry(.14,.025,3.4),dashMat);
+    dash.position.set(Math.cos(a)*radius,.075,Math.sin(a)*radius);
+    dash.rotation.y=-a;scene.add(dash);
+  }
+}
 makeRoad([[-67,-1],[-42,0],[-18,1],[0,0],[26,0],[50,1],[68,1]],7.5);
 makeRoad([[-78,-18],[-53,-33],[-27,-45],[0,-53],[27,-45],[53,-33],[78,-18]],7);
 makeRoad([[-78,42],[-51,29],[-25,18],[0,16],[26,20],[52,31],[78,44]],7);
 makeRoad([[-62,-72],[-41,-60],[-19,-57],[0,-63],[20,-57],[43,-60],[62,-72]],6.5);
 makeRoad([[-62,75],[-37,62],[-17,58],[0,62],[19,58],[39,62],[62,75]],7);
+makeRoad([[0,-72],[0,-88],[0,-104]],8);
+makeProjectRingRoad(103,8);
 makeRoad([[64,1],[61,14],[68,26],[83,34],[101,39],[108,43]],8);
 makeRoad([[67,-48],[87,-55],[112,-56],[137,-48]],6.5);
 
