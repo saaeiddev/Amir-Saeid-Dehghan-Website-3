@@ -906,7 +906,7 @@ function updateCar(dt){
       w.node.rotation.x=w.base.x+spin;
       w.node.rotation.z=w.base.z+spin*.05;
     });
-    frontWheels.forEach(w=>{w.rotation.y=steer*.22});
+    frontWheels.forEach(w=>{w.rotation.z=steer*.22});
   }
   if(engineAudio&&soundEnabled){
     engineAudio.osc.frequency.setTargetAtTime(44+Math.abs(velocity)*4.1,engineAudio.ctx.currentTime,.08);
