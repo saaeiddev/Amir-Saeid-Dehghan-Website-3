@@ -78,7 +78,7 @@ const sections = [
 ];
 
 const ASSETS = {
-  car:'https://cdn.mint.gg/owned-artifacts/ccf62d51ba387661730e1a3e973722a0258295c9f859d4754fec6b9f4bd6a578',
+  car:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb',
   brain:'https://cdn.mint.gg/owned-artifacts/3d9baedfa0048146c5822d10afe9e1b92935e15fc7d230970c889ad32eab848c',
   eye:'https://cdn.mint.gg/owned-artifacts/b73fb12ed8b3bcd9817ca430bfd30ef80fc65a09293ab2f33a143c9448b9a98e',
   camera:'https://cdn.mint.gg/owned-artifacts/45f15de2d2c7a75fcec0af6fe8ba571bacf1ff18066f5be2dd3eb19b096226e9',
@@ -124,6 +124,141 @@ sun.shadow.camera.top = 110;
 sun.shadow.camera.bottom = -110;
 sun.shadow.bias = -0.00025;
 scene.add(sun);
+
+
+
+const loader = new GLTFLoader();
+const templates = Object.create(null);
+const fittedModelCache = new Map();
+const sectionObjects = [];
+const spinObjects = [];
+const modelRoots = [];
+const projectObjects = [];
+const clock = new THREE.Clock();
+const keys = Object.create(null);
+let started = false;
+let worldReady = false;
+let carRig = null;
+let carBody = null;
+let carWheels = [];
+let frontWheels = [];
+let velocity = 0;
+let heading = 0;
+let steer = 0;
+let carBob = 0;
+let cameraOrbit = 0;
+let cameraPitch = .36;
+let selectedProject = null;
+const discovered = new Set();
+let pointerDown = null;
+let dragActive = false;
+let lastPointerMove = 0;
+let engineAudio = null;
+let soundEnabled = false;
+
+function updateLoading(percent, status) {
+  const progress = $('#load-progress');
+  const label = $('#load-status');
+  if (progress) progress.style.width = clamp(percent, 0, 100) + '%';
+  if (label && status) label.textContent = status;
+}
+
+function loadAsset(key) {
+  if (templates[key]) return Promise.resolve(templates[key]);
+  const url = ASSETS[key];
+  if (!url) return Promise.resolve(null);
+  return loader.loadAsync(url).then(gltf => {
+    templates[key] = gltf.scene;
+    templates[key].userData.animations = gltf.animations || [];
+    return templates[key];
+  }).catch(error => {
+    console.warn('3D asset could not be loaded:', key, error);
+    return null;
+  });
+}
+
+function createFallbackCar() {
+  const group = new THREE.Group();
+  const bodyMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x263e39, metalness: .55, roughness: .24, clearcoat: 1, clearcoatRoughness: .13
+  });
+  const glassMaterial = new THREE.MeshPhysicalMaterial({
+    color: 0x243e49, metalness: .25, roughness: .12, clearcoat: 1, transparent: true, opacity: .94
+  });
+  const tireMaterial = new THREE.MeshStandardMaterial({color: 0x111615, roughness: .94});
+  const chromeMaterial = new THREE.MeshStandardMaterial({color: 0xb9b7a6, metalness: .78, roughness: .22});
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(2.08, .58, 4.35), bodyMaterial);
+  shell.position.y = .79; group.add(shell);
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.98, .2, 1.13), bodyMaterial);
+  hood.position.set(0, 1.06, 1.35); group.add(hood);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.68, .67, 1.88), glassMaterial);
+  cabin.position.set(0, 1.33, -.12); group.add(cabin);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(1.6, .12, 1.55), bodyMaterial);
+  roof.position.set(0, 1.72, -.12); group.add(roof);
+  const front = new THREE.Mesh(new THREE.BoxGeometry(1.7, .16, .1), chromeMaterial);
+  front.position.set(0, .65, 2.2); group.add(front);
+  for (const x of [-.72, .72]) {
+    const light = new THREE.Mesh(new THREE.BoxGeometry(.36, .14, .05), new THREE.MeshStandardMaterial({
+      color: 0xffe6ac, emissive: 0xffd27d, emissiveIntensity: 1.4, roughness: .2
+    }));
+    light.position.set(x, .88, 2.19); group.add(light);
+  }
+  for (const x of [-1, 1]) for (const z of [-1.55, 1.62]) {
+    const wheel = new THREE.Group();
+    wheel.position.set(x, .48, z);
+    const tire = new THREE.Mesh(new THREE.CylinderGeometry(.46, .46, .28, 32), tireMaterial);
+    tire.rotation.z = Math.PI / 2; tire.castShadow = true; wheel.add(tire);
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(.25, .25, .3, 28), chromeMaterial);
+    rim.rotation.z = Math.PI / 2; wheel.add(rim);
+    group.add(wheel);
+    carWheels.push({node: wheel, base: wheel.rotation.clone()});
+    if (z > 0) frontWheels.push(wheel);
+  }
+  group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return group;
+}
+
+function buildCar(source) {
+  carRig = new THREE.Group();
+  carRig.position.set(0, .15, -7);
+  scene.add(carRig);
+  let model;
+  if (source) {
+    model = source.clone(true);
+    // The Khronos CarConcept file is authored Z-up; rotate it into the Y-up Three.js world.
+    model.rotation.x = -Math.PI / 2;
+    model.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    const scale = 4.9 / Math.max(size.x, size.z, .001);
+    model.scale.setScalar(scale);
+    model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+    model.updateMatrixWorld(true);
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = false;
+      o.receiveShadow = false;
+      if (o.name && /^Wheel(Front|Rear)/i.test(o.name)) {
+        carWheels.push({node: o, base: o.rotation.clone()});
+        if (/^WheelFront/i.test(o.name)) frontWheels.push(o);
+      }
+    });
+  } else {
+    model = createFallbackCar();
+  }
+  carBody = model;
+  carRig.add(model);
+  // A soft contact shadow keeps the car visually grounded without a costly real-time shadow map.
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.45, 40),
+    new THREE.MeshBasicMaterial({color: 0x283a30, transparent: true, opacity: .22, depthWrite: false})
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.scale.set(1, 1.65, 1);
+  shadow.position.set(0, .015, 0);
+  carRig.add(shadow);
+}
 
 const materials = {
   grass:new THREE.MeshStandardMaterial({color:0x79986c,roughness:1}),
