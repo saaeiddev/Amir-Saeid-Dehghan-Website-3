@@ -72,7 +72,7 @@ const sections = [
   {id:'expertise',label:'EXPERTISE',x:0,z:-53,asset:'camera'},
   {id:'courses',label:'COURSES & CERTIFICATIONS',x:42,z:-34,asset:'atom'},
   {id:'portfolio',label:'PORTFOLIO',x:-47,z:28,asset:'camera'},
-  {id:'projects',label:'WEBSITES & PROJECTS',x:0,z:48,asset:'controller'},
+  {id:'projects',label:'WEBSITES & PROJECTS',x:108,z:43,asset:'controller'},
   {id:'books',label:'MY BOOKS',x:47,z:28,asset:'book'},
   {id:'contact',label:'CONTACT',x:0,z:80,asset:'mic'}
 ];
@@ -215,6 +215,8 @@ makeRoad([[-78,-18],[-53,-33],[-27,-45],[0,-53],[27,-45],[53,-33],[78,-18]],7);
 makeRoad([[-78,42],[-51,29],[-25,18],[0,16],[26,20],[52,31],[78,44]],7);
 makeRoad([[-62,-72],[-41,-60],[-19,-57],[0,-63],[20,-57],[43,-60],[62,-72]],6.5);
 makeRoad([[-62,75],[-37,62],[-17,58],[0,62],[19,58],[39,62],[62,75]],7);
+makeRoad([[64,1],[61,14],[68,26],[83,34],[101,39],[108,43]],8);
+makeRoad([[67,-48],[87,-55],[112,-56],[137,-48]],6.5);
 
 function addPathIsland(x,z,r,color=0x82966d){
   const pad=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.05,.28,48),new THREE.MeshStandardMaterial({color,roughness:1}));
@@ -683,8 +685,8 @@ function updateCar(dt){
   const fx=Math.sin(heading),fz=Math.cos(heading);
   carRig.position.x+=fx*velocity*dt;
   carRig.position.z+=fz*velocity*dt;
-  carRig.position.x=clamp(carRig.position.x,-112,112);
-  carRig.position.z=clamp(carRig.position.z,-99,126);
+  carRig.position.x=clamp(carRig.position.x,-165,165);
+  carRig.position.z=clamp(carRig.position.z,-150,145);
   carBob+=dt*(5+Math.abs(velocity)*.6);
   carRig.position.y=.15+Math.sin(carBob)*.022*Math.min(1,Math.abs(velocity)/5);
   if(carWheels.length){
