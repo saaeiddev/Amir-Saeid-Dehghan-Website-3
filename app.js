@@ -740,47 +740,43 @@ function resize(){
 
 async function boot(){
   bindUI();initMap();addWorldArchitecture();addGrassAndFlowers();
-  // Start loading the vehicle and signature trees first; the rest stream in while the visitor can already explore.
   const carPromise=loadAsset('car');
   const treePromise=loadAsset('tree');
   const essential=await Promise.all([carPromise,treePromise]);
   buildCar(essential[0]);
   addTrees();
-  updateLoading(60,'VEHICLE AND LANDSCAPE READY');
-  // Load the subject-specific models in the background and replace every temporary marker as soon as its GLB arrives.
-  const keysToLoad=['car','brain','eye','camera','phone','cat','console','controller','atom','robot','mic'];
-  let completed=0;
-  const progressStep=()=>{
-    completed++;updateLoading(60+completed/keysToLoad.length*40,'LOADING 3D COLLECTION '+completed+' / '+keysToLoad.length);
-  };
-  const jobs=keysToLoad.map(async key=>{await loadAsset(key);progressStep()});
-  const firstWait=Promise.race([Promise.all(jobs),new Promise(resolve=>setTimeout(resolve,2400))]);
-  placeProjects(); // temporary display models appear immediately.
-  await firstWait;
-  addHubDisplays();
-  // Replace the temporary project displays with real, detailed GLB assets when each model has arrived.
-  projectObjects.forEach((group,index)=>{
-    const p=projects[index],holder=group.children.find(c=>c.type==='Group');
-    if(!holder||!templates[p.asset]||holder.userData.loadedAsset===p.asset)return;
-    while(holder.children.length)holder.remove(holder.children[0]);
-    const model=fitClone(templates[p.asset],2.55);
-    model.position.y+=.08;holder.add(model);holder.userData.loadedAsset=p.asset;modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
-  });
-  updateLoading(100,'WORLD READY');
+  placeProjects();
+  updateLoading(45,'THE WORLD IS READY');
   worldReady=true;
-  setTimeout(()=>$('#loading').classList.add('done'),500);
-  // Models which finish after the first frame are still upgraded in place.
-  Promise.all(jobs).then(()=>{
-    hydrateHubDisplays();
-    projectObjects.forEach((group,index)=>{
-      const p=projects[index],holder=group.children.find(c=>c.type==='Group');
-      if(!holder||!templates[p.asset]||holder.userData.loadedAsset===p.asset)return;
-      while(holder.children.length)holder.remove(holder.children[0]);
-      const model=fitClone(templates[p.asset],2.55);model.position.y+=.08;holder.add(model);holder.userData.loadedAsset=p.asset;
-      modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
-    });
-  });
   animate();
+  setTimeout(()=>$('#loading').classList.add('done'),350);
+
+  const keysToLoad=['brain','eye','camera','phone','cat','console','controller','atom','robot','mic'];
+  let completed=0;
+  const jobs=keysToLoad.map(async key=>{
+    await loadAsset(key);
+    completed++;
+    updateLoading(45+completed/keysToLoad.length*55,'LOADING 3D COLLECTION '+completed+' / '+keysToLoad.length);
+  });
+  Promise.all(jobs).then(()=>{
+    addHubDisplays();
+    let cursor=0;
+    const hydrateBatch=()=>{
+      const end=Math.min(cursor+5,projectObjects.length);
+      for(;cursor<end;cursor++){
+        const group=projectObjects[cursor],p=projects[cursor];
+        const holder=group.children.find(c=>c.type==='Group');
+        if(!holder||!templates[p.asset]||holder.userData.loadedAsset===p.asset)continue;
+        while(holder.children.length)holder.remove(holder.children[0]);
+        const model=fitClone(templates[p.asset],2.55);
+        model.position.y+=.08;holder.add(model);holder.userData.loadedAsset=p.asset;
+        modelRoots.push({object:model,phase:cursor*.71,baseY:model.position.y});
+      }
+      if(cursor<projectObjects.length)requestAnimationFrame(hydrateBatch);
+      else updateLoading(100,'WORLD READY');
+    };
+    requestAnimationFrame(hydrateBatch);
+  });
 }
 addEventListener('resize',resize);
 boot().catch(error=>{
