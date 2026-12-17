@@ -309,6 +309,18 @@ function buildCar(source) {
     model.traverse(o=>{
       if(!o.isMesh)return;
       o.castShadow=false;o.receiveShadow=false;
+      if(o.name&&/^(BodyHood|BodyRoofPanel|BodyDoor[LR]Color|BodyRearPanelsColor|BodyPanelsColor)/i.test(o.name)){
+        const paint=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();
+        const paintSlots=Array.isArray(paint)?paint:[paint];
+        paintSlots.forEach(m=>{
+          if(m.color)m.color.setHex(0x4d7f85);
+          if('metalness' in m)m.metalness=.72;
+          if('roughness' in m)m.roughness=.24;
+          if('clearcoat' in m)m.clearcoat=1;
+          m.needsUpdate=true;
+        });
+        o.material=paint;
+      }
       if(o.name&&/^Wheel(Front|Rear)/i.test(o.name)){
         carWheels.push({node:o,base:o.rotation.clone()});
         if(/^WheelFront/i.test(o.name))frontWheels.push({node:o,base:o.rotation.clone(),axis:'z'});
