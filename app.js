@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Sky } from 'three/addons/objects/Sky.js';
 
 const $ = (selector) => document.querySelector(selector);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -94,8 +95,8 @@ const ASSETS = {
 };
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xdcc9a9);
-scene.fog = new THREE.Fog(0xdcc9a9, 95, 225);
+scene.background = null;
+scene.fog = new THREE.Fog(0xb9cbb6, 118, 255);
 
 const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 650);
 const renderer = new THREE.WebGLRenderer({
@@ -113,10 +114,22 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.28;
 
 scene.environment = null;
+const sky = new Sky();
+sky.scale.setScalar(500);
+scene.add(sky);
+const skyUniforms = sky.material.uniforms;
+skyUniforms.turbidity.value = 7.5;
+skyUniforms.rayleigh.value = 2.3;
+skyUniforms.mieCoefficient.value = .0038;
+skyUniforms.mieDirectionalG.value = .82;
+const sunDirection = new THREE.Vector3().setFromSphericalCoords(
+  1, THREE.MathUtils.degToRad(76), THREE.MathUtils.degToRad(218)
+);
+skyUniforms.sunPosition.value.copy(sunDirection);
 
 scene.add(new THREE.HemisphereLight(0xfff7e7, 0x65745c, 1.7));
 const sun = new THREE.DirectionalLight(0xfff0d7, 3.1);
-sun.position.set(-48,78,34);
+sun.position.copy(sunDirection.clone().multiplyScalar(85));
 sun.castShadow = false;
 sun.shadow.mapSize.set(512,512);
 sun.shadow.camera.left = -110;
@@ -275,7 +288,8 @@ function buildCar(source) {
   let model;
   if (source) {
     model = source.clone(true);
-    // glTF models are Y-up; retain the authored vehicle orientation.
+    // Khronos CarConcept is exported Z-up; rotate to the Y-up world used by Three.js.
+    model.rotation.x = -Math.PI / 2;
     model.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
@@ -285,26 +299,26 @@ function buildCar(source) {
     model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
     model.updateMatrixWorld(true);
     model.traverse(o=>{
-      if (!o.isMesh) return;
-      o.castShadow = false;
-      o.receiveShadow = false;
+      if(!o.isMesh)return;
+      o.castShadow=false;o.receiveShadow=false;
+      if(o.name&&/^Wheel(Front|Rear)/i.test(o.name)){
+        carWheels.push({node:o,base:o.rotation.clone()});
+        if(/^WheelFront/i.test(o.name))frontWheels.push(o);
+      }
     });
     carRig.add(model);
-    createVehicleWheelAssemblies(size.clone().multiplyScalar(scale));
+    // The model includes detailed wheel groups. Only add a clean rim/tire rig if a future asset lacks them.
+    if(carWheels.length===0)createVehicleWheelAssemblies(size.clone().multiplyScalar(scale));
   } else {
     model = createFallbackCar();
     carRig.add(model);
   }
   carBody = model;
-  // A soft contact shadow keeps the vehicle grounded without a real-time shadow map.
   const shadow = new THREE.Mesh(
     new THREE.CircleGeometry(1.45,40),
     new THREE.MeshBasicMaterial({color:0x283a30,transparent:true,opacity:.22,depthWrite:false})
   );
-  shadow.rotation.x = -Math.PI/2;
-  shadow.scale.set(1,1.65,1);
-  shadow.position.set(0,.015,0);
-  carRig.add(shadow);
+  shadow.rotation.x=-Math.PI/2;shadow.scale.set(1,1.65,1);shadow.position.set(0,.015,0);carRig.add(shadow);
 }
 
 const materials = {
@@ -324,15 +338,15 @@ const materials = {
 function createGroundTexture(){
   const c=document.createElement('canvas');c.width=512;c.height=512;
   const ctx=c.getContext('2d');
-  ctx.fillStyle='#d8c29d';ctx.fillRect(0,0,512,512);
+  ctx.fillStyle='#829970';ctx.fillRect(0,0,512,512);
   for(let i=0;i<16000;i++){
     const x=Math.random()*512,y=Math.random()*512,a=.025+Math.random()*.055;
-    ctx.fillStyle='rgba(105,91,67,'+a+')';ctx.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);
+    ctx.fillStyle='rgba(40,62,37,'+a+')';ctx.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);
   }
   for(let i=0;i<85;i++){
     const x=Math.random()*512,y=Math.random()*512,r=12+Math.random()*52;
     const g=ctx.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0,'rgba(247,231,192,.16)');g.addColorStop(1,'rgba(247,231,192,0)');
+    g.addColorStop(0,'rgba(205,218,158,.2)');g.addColorStop(1,'rgba(205,218,158,0)');
     ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
   }
   const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
@@ -343,19 +357,28 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(420,420),new THREE.MeshSta
 ground.rotation.x=-Math.PI/2;ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
 
 function addHillRing(){
-  const colors=[0x9fae7f,0xaebe8e,0x8da178,0xc9b58f];
-  for(let i=0;i<34;i++){
-    const a=i/34*Math.PI*2;
-    const r=165+Math.random()*18;
-    const h=17+Math.random()*28;
-    const g=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:colors[i%colors.length],roughness:1}));
-    g.position.set(Math.cos(a)*r,h*.25,Math.sin(a)*r);
-    g.scale.set(17+Math.random()*22,h,15+Math.random()*22);
-    g.rotation.set(Math.random()*.2,Math.random()*Math.PI,Math.random()*.15);
-    g.castShadow=true;g.receiveShadow=true;scene.add(g);
+  // Smooth, irregular terrain forms a distant natural horizon rather than low-poly rock shapes.
+  const colors=[0x839b70,0x90a77b,0xa0b184,0x718b66,0x9ca981];
+  for(let i=0;i<24;i++){
+    const angle=i/24*Math.PI*2;
+    const radius=162+(i%4)*5+Math.random()*6;
+    const height=13+Math.random()*14;
+    const geometry=new THREE.SphereGeometry(1,48,32);
+    const positions=geometry.attributes.position;
+    for(let j=0;j<positions.count;j++){
+      const x=positions.getX(j),y=positions.getY(j),z=positions.getZ(j);
+      const ripple=Math.sin(x*7.1+y*3.7+z*4.4)*.018+Math.sin(z*10.5-y*5.2)*.012;
+      const scale=1+ripple;
+      positions.setXYZ(j,x*scale,y*scale,z*scale);
+    }
+    geometry.computeVertexNormals();
+    const hill=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:colors[i%colors.length],roughness:1}));
+    hill.position.set(Math.cos(angle)*radius,-.4,Math.sin(angle)*radius);
+    hill.scale.set(22+Math.random()*13,height,20+Math.random()*14);
+    hill.rotation.y=Math.random()*Math.PI*2;
+    hill.castShadow=false;hill.receiveShadow=false;scene.add(hill);
   }
 }
-addHillRing();
 
 function makeRoad(points,width=7){
   const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'catmullrom',.16);
@@ -417,18 +440,7 @@ makeProjectRingRoad(103,8);
 makeRoad([[64,1],[61,14],[68,26],[83,34],[101,39],[108,43]],8);
 makeRoad([[67,-48],[87,-55],[112,-56],[137,-48]],6.5);
 
-function addPathIsland(x,z,r,color=0x82966d){
-  const pad=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.05,.28,48),new THREE.MeshStandardMaterial({color,roughness:1}));
-  pad.position.set(x,-.08,z);pad.receiveShadow=true;pad.castShadow=true;scene.add(pad);
-  const edge=new THREE.Mesh(new THREE.TorusGeometry(r-.12,.11,7,64),materials.cream);
-  edge.rotation.x=Math.PI/2;edge.position.set(x,.065,z);scene.add(edge);
-}
-for(let x=-75;x<=75;x+=25){
-  for(let z=-75;z<=90;z+=28){
-    if(Math.abs(x)<18&&Math.abs(z)<20)continue;
-    addPathIsland(x,z,4.6,Math.random()>.5?0x859b71:0x9aaa7e);
-  }
-}
+// Open natural terrain between the main road and the project loop; no repeated decorative disks.
 
 function makeSprite(text,sub='',wide=600){
   const c=document.createElement('canvas');c.width=wide;c.height=128;
