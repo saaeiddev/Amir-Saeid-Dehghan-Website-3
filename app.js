@@ -157,18 +157,18 @@ function createGroundTexture(){
   return tex;
 }
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({map:createGroundTexture(),roughness:1}));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(420,420),new THREE.MeshStandardMaterial({map:createGroundTexture(),roughness:1}));
 ground.rotation.x=-Math.PI/2;ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
 
 function addHillRing(){
   const colors=[0x9fae7f,0xaebe8e,0x8da178,0xc9b58f];
   for(let i=0;i<34;i++){
     const a=i/34*Math.PI*2;
-    const r=108+Math.random()*15;
-    const h=11+Math.random()*20;
+    const r=165+Math.random()*18;
+    const h=17+Math.random()*28;
     const g=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:colors[i%colors.length],roughness:1}));
     g.position.set(Math.cos(a)*r,h*.25,Math.sin(a)*r);
-    g.scale.set(10+Math.random()*15,h,9+Math.random()*15);
+    g.scale.set(17+Math.random()*22,h,15+Math.random()*22);
     g.rotation.set(Math.random()*.2,Math.random()*Math.PI,Math.random()*.15);
     g.castShadow=true;g.receiveShadow=true;scene.add(g);
   }
@@ -247,139 +247,15 @@ function addRing(x,z,r,color=0xd9ed91,y=.18){
 }
 function addLamp(x,z){
   const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
-  const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,3.6,12),materials.dark);post.position.y=1.8;post.castShadow=true;g.add(post);
-  const arm=new THREE.Mesh(new THREE.TorusGeometry(.52,.065,8,18,Math.PI),materials.brass);arm.rotation.z=Math.PI;arm.position.set(0,3.45,0);g.add(arm);
-  const shade=new THREE.Mesh(new THREE.CylinderGeometry(.38,.24,.22,18),materials.brass);shade.position.set(0,3.5,-.43);g.add(shade);
-  const bulb=new THREE.PointLight(0xffd995,.7,12);bulb.position.set(0,3.22,-.43);g.add(bulb);
-  const glow=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0xffe3a8}));glow.position.copy(bulb.position);g.add(glow);
-}
-for(let z=-65;z<=80;z+=26){addLamp(-9,z);addLamp(9,z)}
-for(let x=-58;x<=58;x+=29){addLamp(x,-10);addLamp(x,38)}
-
-const loader=new GLTFLoader();
-const templates={};
-const loadProgress={};
-let carRig=null,carBody=null,carWheels=[],frontWheels=[],treeTemplate=null;
-const modelRoots=[];
-const spinObjects=[];
-const fittedModelCache=new Map();
-const projectObjects=[];
-const sectionObjects=[];
-const clock=new THREE.Clock();
-const keys={};
-let started=false,worldReady=false,velocity=0,heading=0,steer=0,carBob=0,cameraOrbit=0,cameraPitch=.36;
-let selectedProject=null;
-const discovered=new Set();
-let pointerDown=null;
-let dragActive=false;
-let lastPointerMove=0;
-let engineAudio=null;
-let soundEnabled=false;
-
-function updateLoading(percent,status){
-  $('#load-progress').style.width=clamp(percent,0,100)+'%';
-  if(status)$('#load-status').textContent=status;
-}
-function normalizeModel(root,targetHeight,options={}){
-  root.updateMatrixWorld(true);
-  const box=new THREE.Box3().setFromObject(root);
-  const size=box.getSize(new THREE.Vector3());
-  const center=box.getCenter(new THREE.Vector3());
-  const maxDim=Math.max(size.x,size.y,size.z)||1;
-  const scale=(targetHeight||2.4)/maxDim;
-  root.scale.setScalar(scale);
-  root.position.set(-center.x*scale,-box.min.y*scale-options.lift||0,-center.z*scale);
-  root.updateMatrixWorld(true);
-  root.traverse(o=>{
-    if(o.isMesh){
-      o.castShadow=true;o.receiveShadow=true;
-      if(o.material){o.material.side=THREE.FrontSide;if(o.material.map)o.material.map.anisotropy=8}
-    }
-  });
-  return root;
-}
-function loadAsset(key){
-  if(templates[key])return Promise.resolve(templates[key]);
-  return loader.loadAsync(ASSETS[key]).then(gltf=>{
-    templates[key]=gltf.scene;
-    templates[key].userData.animations=gltf.animations||[];
-    return templates[key];
-  }).catch(error=>{
-    console.warn('3D asset failed:',key,error);
-    return null;
-  });
-}
-
-function createFallbackCar(){
-  const g=new THREE.Group();
-  const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.3),new THREE.MeshPhysicalMaterial({color:0x9eb9b8,metalness:.65,roughness:.24,clearcoat:1}));
-  body.position.y=.82;body.castShadow=true;g.add(body);
-  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.6,.68,1.8),new THREE.MeshPhysicalMaterial({color:0x243c43,metalness:.45,roughness:.12,clearcoat:1}));
-  cabin.position.set(0,1.35,.15);g.add(cabin);
-  const trim=new THREE.Mesh(new THREE.BoxGeometry(1.95,.12,.18),materials.brass);trim.position.set(0,.56,2.18);g.add(trim);
-  for(const x of [-1,1])for(const z of [-1.5,1.55]){
-    const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.27,32),new THREE.MeshStandardMaterial({color:0x141918,roughness:.95}));
-    tire.rotation.z=Math.PI/2;tire.position.set(x,.46,z);tire.castShadow=true;g.add(tire);
-    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.29,24),materials.brass);rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);g.add(rim);
-  }
-  return g;
-}
-
-function buildCar(root){
-  carRig=new THREE.Group();carRig.position.set(0,.16,-7);scene.add(carRig);
-  if(root){
-    const model=root.clone(true);
-    model.updateMatrixWorld(true);
-    const originalBox=new THREE.Box3().setFromObject(model);
-    const originalSize=originalBox.getSize(new THREE.Vector3());
-    const originalCenter=originalBox.getCenter(new THREE.Vector3());
-    const scale=5.15/Math.max(originalSize.x,originalSize.z);
-    model.scale.setScalar(scale);
-    model.position.set(-originalCenter.x*scale,-originalBox.min.y*scale,-originalCenter.z*scale);
-    model.updateMatrixWorld(true);
-    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-    carRig.add(model);
-    const size=new THREE.Vector3(originalSize.x*scale,originalSize.y*scale,originalSize.z*scale);
-    createRollingWheels(size);
-  }else{
-    const model=createFallbackCar();carRig.add(model);
-  }
-  const lampMat=new THREE.MeshStandardMaterial({color:0xffe9b1,emissive:0xffd98a,emissiveIntensity:1.6});
-  for(const x of [-.68,.68]){
-    const lamp=new THREE.Mesh(new THREE.CircleGeometry(.16,18),lampMat);lamp.position.set(x,.82,2.55);carRig.add(lamp);
-    const light=new THREE.PointLight(0xffe0a8,.45,7);light.position.set(x,.8,2.7);carRig.add(light);
-  }
-}
-function createRollingWheels(size){
-  const tireMat=new THREE.MeshStandardMaterial({color:0x171b19,roughness:.88,metalness:.04});
-  const rubberSide=new THREE.MeshStandardMaterial({color:0x28312d,roughness:.72,metalness:.15});
-  const rimMat=new THREE.MeshStandardMaterial({color:0xbcc5b7,metalness:.86,roughness:.24});
-  const darkRim=new THREE.MeshStandardMaterial({color:0x29332e,metalness:.62,roughness:.34});
-  const wheelRadius=Math.max(.36,Math.min(.52,size.y*.29));
-  const halfWidth=size.x*.42;
-  const wheelZ=size.z*.31;
-  for(const z of [-wheelZ,wheelZ]){
-    for(const x of [-halfWidth,halfWidth]){
-      const steerPivot=new THREE.Group();steerPivot.position.set(x,wheelRadius+.05,z);carRig.add(steerPivot);
-      const wheel=new THREE.Group();steerPivot.add(wheel);
-      const tire=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.29,36,1),tireMat);
-      tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
-      for(const side of [-1,1]){
-        const face=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.74,wheelRadius*.74,.025,36),darkRim);
-        face.rotation.z=Math.PI/2;face.position.x=side*.151;wheel.add(face);
-        const lip=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.7,.045,8,36),rimMat);
-        lip.position.x=side*.17;lip.rotation.y=Math.PI/2;wheel.add(lip);
-        const hub=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.19,wheelRadius*.19,.055,24),rimMat);
-        hub.rotation.z=Math.PI/2;hub.position.x=side*.175;wheel.add(hub);
-        for(let k=0;k<5;k++){
-          const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.055,wheelRadius*1.05),rimMat);
-          spoke.rotation.x=k*Math.PI*2/5;spoke.position.x=side*.17;wheel.add(spoke);
-        }
-      }
-      carWheels.push({node:wheel,base:wheel.rotation.clone()});
-      if(z>0)frontWheels.push(steerPivot);
-    }
-  }
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,3.6,12),materials.dark);
+  post.position.y=1.8;post.castShadow=false;g.add(post);
+  const arm=new THREE.Mesh(new THREE.TorusGeometry(.52,.065,8,18,Math.PI),materials.brass);
+  arm.rotation.z=Math.PI;arm.position.set(0,3.45,0);g.add(arm);
+  const shade=new THREE.Mesh(new THREE.CylinderGeometry(.38,.24,.22,18),materials.brass);
+  shade.position.set(0,3.5,-.43);g.add(shade);
+  const glowMat=new THREE.MeshStandardMaterial({color:0xffe1a4,emissive:0xffc86e,emissiveIntensity:2.2,roughness:.35});
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),glowMat);
+  glow.position.set(0,3.22,-.43);g.add(glow);
 }
 
 function makeHub(section){
@@ -400,7 +276,6 @@ function makeHub(section){
   const label=makeSprite(section.label,'DISCOVER THIS DESTINATION',620);label.position.set(0,8.4,-1.4);label.scale.set(11,2.25,1);g.add(label);
   const beam=new THREE.Mesh(new THREE.BoxGeometry(7.8,.12,.14),materials.coral);beam.position.set(0,5.1,-1.4);g.add(beam);
   const smallRing=addRing(section.x,section.z,4.7,0xe4efb2,.68);
-  const gl=new THREE.PointLight(0xe8e4b6,1.0,16);gl.position.set(section.x,5,section.z);scene.add(gl);
   const step=new THREE.Mesh(new THREE.CylinderGeometry(2.9,3.25,.38,32),materials.dark);step.position.set(0,.72,2.1);step.castShadow=true;g.add(step);
   const stepTop=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,.12,32),materials.brass);stepTop.position.set(0,.98,2.1);g.add(stepTop);
   const target=new THREE.Group();target.position.set(0,1.1,2.1);g.add(target);target.userData.section=section;
@@ -437,8 +312,10 @@ function fitClone(template,targetSize){
 }
 function projectPosition(i){
   const cols=7,rows=Math.ceil(projects.length/cols),col=i%cols,row=Math.floor(i/cols);
-  const x=(col-3)*19.2 + (row%2?8:0);
-  const z=-2+row*15.8;
+  const angle=(i/projects.length)*Math.PI*2;
+  const radius=111;
+  const x=Math.cos(angle)*radius;
+  const z=Math.sin(angle)*radius;
   return [x,z];
 }
 function createProjectObject(index){
@@ -518,50 +395,62 @@ function hydrateHubDisplays(){
 
 function addTrees(){
   if(!templates.tree)return;
-  const spots=[
-    [-70,-55],[-56,-26],[-72,12],[-65,57],[-41,88],[19,98],[44,88],[67,56],[72,14],
-    [-38,-74],[38,-74],[-83,33],[83,34],[-87,-31],[88,-35]
-  ];
+  // A small number of detailed tree instances frame the landscape without flooding the GPU with draw calls.
+  const spots=[];
+  for(let i=0;i<18;i++){
+    const a=i/18*Math.PI*2,r=143+(i%3)*4;
+    spots.push([Math.cos(a)*r,Math.sin(a)*r]);
+  }
   spots.forEach((p,i)=>{
     const t=templates.tree.clone(true);
-    const box=new THREE.Box3().setFromObject(templates.tree),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
-    const scale=(4.3+(i%4)*.35)/max;t.scale.setScalar(scale);
+    const box=new THREE.Box3().setFromObject(t),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
+    const scale=(5.0+(i%4)*.65)/max;t.scale.setScalar(scale);
     t.position.set(p[0],-.05,p[1]);
-    t.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+    t.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
     scene.add(t);
   });
 }
+
 function addGrassAndFlowers(){
-  const bladeGeo=new THREE.ConeGeometry(.095,.8,5);
-  const grassMats=[0x617f59,0x789268,0x9cae7b,0x4c7252].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-  const bladeCounts=[250,250,250,250];
-  const bladeMeshes=bladeGeo&&grassMats.map((m,i)=>new THREE.InstancedMesh(bladeGeo,m,bladeCounts[i]));
-  bladeMeshes.forEach(mesh=>{mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)});
+  // Thousands of small environmental details are batched into instanced meshes (not individual draw calls).
+  const bladeGeo=new THREE.ConeGeometry(.075,.62,5);
+  const grassColors=[0x66835d,0x78936a,0x91a479,0x536f52,0xa5b184];
+  const grassMaterials=grassColors.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
   const dummy=new THREE.Object3D();
-  const placed=[0,0,0,0];
-  const flowerGeo=new THREE.SphereGeometry(.11,10,8);
-  const flowerMats=[0xdba59b,0xe7d39c,0xe9e7d0,0xb6c7a2].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}));
-  const flowerMeshes=flowerMats.map(m=>new THREE.InstancedMesh(flowerGeo,m,50));
-  flowerMeshes.forEach(mesh=>{mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);scene.add(mesh)});
-  const fPlaced=[0,0,0,0];
-  for(let patch=0;patch<36;patch++){
-    const x=(Math.random()-.5)*178,z=(Math.random()-.5)*175;
-    if(Math.abs(x)<15&&Math.abs(z)<18)continue;
-    if(Math.abs(x)<53&&Math.abs(z)<58&&Math.random()<.7)continue;
-    const count=12+Math.floor(Math.random()*18);
-    for(let i=0;i<count;i++){
-      const a=Math.random()*Math.PI*2,r=Math.random()*4.5;
-      const kind=Math.floor(Math.random()*4);
-      if(placed[kind]>=bladeCounts[kind])continue;
-      dummy.position.set(x+Math.cos(a)*r,.34,z+Math.sin(a)*r);
-      dummy.rotation.set(0,Math.random()*Math.PI,(Math.random()-.5)*.4);
-      const scale=.65+Math.random()*.55;dummy.scale.set(scale,.65+Math.random()*.8,scale);dummy.updateMatrix();
-      bladeMeshes[kind].setMatrixAt(placed[kind]++,dummy.matrix);
-      if(i%7===0){const f=Math.floor(Math.random()*4);if(fPlaced[f]<50){dummy.position.y=.62;dummy.scale.set(1,.4,1);dummy.updateMatrix();flowerMeshes[f].setMatrixAt(fPlaced[f]++,dummy.matrix)}}
+  const totalPerColor=260;
+  const grassInstances=grassMaterials.map(m=>{
+    const mesh=new THREE.InstancedMesh(bladeGeo,m,totalPerColor);
+    mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);return mesh;
+  });
+  const flowerGeo=new THREE.SphereGeometry(.105,8,6);
+  const flowerMaterials=[0xd99a8a,0xe8d8ab,0xe9e4d4,0xb9c9a1].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}));
+  const flowerInstances=flowerMaterials.map(m=>{
+    const mesh=new THREE.InstancedMesh(flowerGeo,m,95);
+    mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);return mesh;
+  });
+  const grassCounts=grassMaterials.map(()=>0),flowerCounts=flowerMaterials.map(()=>0);
+  const nearHub=(x,z)=>sections.some(s=>Math.hypot(x-s.x,z-s.z)<12);
+  const nearTrack=(x,z)=>Math.abs(Math.hypot(x,z)-99)<9 || Math.abs(x)<5 || Math.abs(z)<5;
+  for(let i=0;i<3000;i++){
+    const x=(Math.random()-.5)*300,z=(Math.random()-.5)*300,r=Math.hypot(x,z);
+    if(r>154||r<20||nearHub(x,z)||nearTrack(x,z))continue;
+    const kind=Math.floor(Math.random()*grassInstances.length);
+    if(grassCounts[kind]>=totalPerColor)continue;
+    dummy.position.set(x,.22,z);
+    dummy.rotation.set((Math.random()-.5)*.16,Math.random()*Math.PI*2,(Math.random()-.5)*.16);
+    const s=.65+Math.random()*.8;dummy.scale.set(s,s*(.65+Math.random()*.6),s);dummy.updateMatrix();
+    grassInstances[kind].setMatrixAt(grassCounts[kind]++,dummy.matrix);
+    if(Math.random()<.12){
+      const f=Math.floor(Math.random()*flowerInstances.length);
+      if(flowerCounts[f]<95){
+        dummy.position.set(x,.61,z);dummy.rotation.set(0,Math.random()*Math.PI*2,0);
+        const fs=.65+Math.random()*.65;dummy.scale.set(fs,fs*.6,fs);dummy.updateMatrix();
+        flowerInstances[f].setMatrixAt(flowerCounts[f]++,dummy.matrix);
+      }
     }
   }
-  bladeMeshes.forEach((mesh,i)=>{mesh.count=placed[i];mesh.instanceMatrix.needsUpdate=true});
-  flowerMeshes.forEach((mesh,i)=>{mesh.count=fPlaced[i];mesh.instanceMatrix.needsUpdate=true});
+  grassInstances.forEach((m,i)=>{m.count=grassCounts[i];m.instanceMatrix.needsUpdate=true});
+  flowerInstances.forEach((m,i)=>{m.count=flowerCounts[i];m.instanceMatrix.needsUpdate=true});
 }
 
 function makeDisplaySign(text){
@@ -590,7 +479,7 @@ function addWorldArchitecture(){
     rock.position.set(Math.cos(angle)*r,.2,Math.sin(angle)*r);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.scale.y=.55;rock.castShadow=true;scene.add(rock);
   }
   // A warm glass-and-brass pavilion makes the portfolio feel like a destination, not a flat grid.
-  const pavilion=new THREE.Group();pavilion.position.set(0,0,111);scene.add(pavilion);
+  const pavilion=new THREE.Group();pavilion.position.set(0,0,0);pavilion.scale.setScalar(.001);scene.add(pavilion);
   const floor=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.55,48),materials.concrete);floor.position.y=.05;pavilion.add(floor);
   const roof=new THREE.Mesh(new THREE.CylinderGeometry(9.5,10,.28,48),materials.dark);roof.position.y=7.6;pavilion.add(roof);
   const roofTop=new THREE.Mesh(new THREE.CylinderGeometry(9,9,.12,48),materials.brass);roofTop.position.y=7.82;pavilion.add(roofTop);
