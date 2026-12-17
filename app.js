@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const $ = (selector) => document.querySelector(selector);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -104,25 +103,21 @@ const renderer = new THREE.WebGLRenderer({
   alpha:false,
   powerPreference:'high-performance'
 });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
+renderer.toneMappingExposure = 1.28;
 
-const pmrem = new THREE.PMREMGenerator(renderer);
-const room = new RoomEnvironment(renderer);
-scene.environment = pmrem.fromScene(room, 0.04).texture;
-room.dispose();
-pmrem.dispose();
+scene.environment = null;
 
 scene.add(new THREE.HemisphereLight(0xfff7e7, 0x65745c, 1.7));
 const sun = new THREE.DirectionalLight(0xfff0d7, 3.1);
 sun.position.set(-48,78,34);
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024,1024);
+sun.shadow.mapSize.set(512,512);
 sun.shadow.camera.left = -110;
 sun.shadow.camera.right = 110;
 sun.shadow.camera.top = 110;
@@ -171,7 +166,7 @@ function addHillRing(){
     const a=i/34*Math.PI*2;
     const r=108+Math.random()*15;
     const h=11+Math.random()*20;
-    const g=new THREE.Mesh(new THREE.DodecahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:colors[i%colors.length],roughness:1}));
+    const g=new THREE.Mesh(new THREE.DodecahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:colors[i%colors.length],roughness:1}));
     g.position.set(Math.cos(a)*r,h*.25,Math.sin(a)*r);
     g.scale.set(10+Math.random()*15,h,9+Math.random()*15);
     g.rotation.set(Math.random()*.2,Math.random()*Math.PI,Math.random()*.15);
@@ -182,7 +177,7 @@ addHillRing();
 
 function makeRoad(points,width=7){
   const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'catmullrom',.16);
-  const segments=180,verts=[],uv=[],indices=[];
+  const segments=110,verts=[],uv=[],indices=[];
   for(let i=0;i<=segments;i++){
     const t=i/segments,p=curve.getPointAt(t),tan=curve.getTangentAt(t);
     const n=new THREE.Vector3(-tan.z,0,tan.x).normalize();
@@ -207,7 +202,7 @@ function makeRoad(points,width=7){
   const edge2=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts),segments/4,.055,5,false),edgeMat);
   scene.add(edge1,edge2);
   const dashMat=new THREE.MeshStandardMaterial({color:0xf2e5c8,emissive:0x403b2f,emissiveIntensity:.1});
-  for(let i=0;i<segments;i+=10){
+  for(let i=0;i<segments;i+=12){
     const p=curve.getPointAt(i/segments),tan=curve.getTangentAt(i/segments);
     const dash=new THREE.Mesh(new THREE.BoxGeometry(.11,.025,1.2),dashMat);
     dash.position.set(p.x,.06,p.z);dash.rotation.y=Math.atan2(tan.x,tan.z);scene.add(dash);
@@ -524,8 +519,8 @@ function hydrateHubDisplays(){
 function addTrees(){
   if(!templates.tree)return;
   const spots=[
-    [-70,-55],[-56,-26],[-72,12],[-65,57],[-41,88],[19,98],[44,88],[67,56],[72,14],[61,-28],
-    [-38,-74],[38,-74],[-83,33],[83,34],[-87,-31],[88,-35],[-25,76],[26,76]
+    [-70,-55],[-56,-26],[-72,12],[-65,57],[-41,88],[19,98],[44,88],[67,56],[72,14],
+    [-38,-74],[38,-74],[-83,33],[83,34],[-87,-31],[88,-35]
   ];
   spots.forEach((p,i)=>{
     const t=templates.tree.clone(true);
@@ -851,7 +846,7 @@ function animate(){
 
 function resize(){
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35));
 }
 
 async function boot(){
