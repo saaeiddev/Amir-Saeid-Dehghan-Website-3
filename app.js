@@ -155,10 +155,6 @@ let dragActive = false;
 let lastPointerMove = 0;
 let engineAudio = null;
 let soundEnabled = false;
-let updateTicks = 0;
-let lastDriveDt = 0;
-let lastDriveTarget = 0;
-window.__portfolioDebug = { keys, get started(){return started}, get car(){return carRig ? {x:carRig.position.x,z:carRig.position.z} : null}, get velocity(){return velocity}, get frame(){return clock.elapsedTime}, get updateTicks(){return updateTicks}, get lastDriveDt(){return lastDriveDt}, get lastDriveTarget(){return lastDriveTarget}, get sections(){return sectionObjects.length}, get projects(){return projectObjects.length} };
 
 function updateLoading(percent, status) {
   const progress = $('#load-progress');
@@ -873,14 +869,12 @@ function pickProject(x,y){
 }
 
 function updateCar(dt){
-  updateTicks++; lastDriveDt=dt;
   if(!carRig)return;
   const up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown;
   const left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright;
   const boost=keys.shift,brake=keys.control||keys.b;
   let target=up?(boost?24:14):down?-7:0;
   if(brake)target=0;
-  lastDriveTarget=target;
   velocity=damp(velocity,target,up||down?2.6:brake?7:1.2,dt);
   steer=damp(steer,(right?1:0)-(left?1:0),4.8,dt);
   const forwardSign=velocity>=0?1:-1;
