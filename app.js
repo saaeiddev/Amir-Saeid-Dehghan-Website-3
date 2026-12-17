@@ -148,6 +148,7 @@ const sectionObjects = [];
 const spinObjects = [];
 const modelRoots = [];
 const projectObjects = [];
+const projectInstancedObjects = [];
 const clock = new THREE.Clock();
 const keys = Object.create(null);
 let started = false;
@@ -497,12 +498,11 @@ function makeHub(section){
 }
 
 function createPlinth(group,index){
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.05,.35,40),materials.concrete);
-  base.position.y=.18;base.castShadow=true;base.receiveShadow=true;group.add(base);
-  const foot=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.78,.13,40),materials.dark);foot.position.y=.42;group.add(foot);
-  const top=new THREE.Mesh(new THREE.CylinderGeometry(1.53,1.53,.08,40),materials.cream);top.position.y=.51;group.add(top);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.58,.055,8,56),new THREE.MeshStandardMaterial({color:0xd9eaa4,emissive:0x7d955c,emissiveIntensity:.25}));
-  ring.rotation.x=Math.PI/2;ring.position.y=.57;group.add(ring);
+  // Two clean architectural elements keep each landmark readable without dozens of tiny meshes.
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.72,1.95,.42,36),materials.concrete);
+  base.position.y=.21;base.receiveShadow=false;base.castShadow=false;group.add(base);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.58,.065,7,48),materials.brass);
+  ring.rotation.x=Math.PI/2;ring.position.y=.44;group.add(ring);
   const label=makeSprite(projects[index].name,projects[index].category,640);
   label.scale.set(9.1,1.85,1);label.position.set(0,4.2,0);group.add(label);
 }
@@ -536,19 +536,55 @@ function createProjectObject(index){
   const g=new THREE.Group();g.position.set(pos[0],0,pos[1]);g.userData.project=index;
   scene.add(g);createPlinth(g,index);
   const holder=new THREE.Group();holder.position.y=.57;g.add(holder);
-  const template=templates[p.asset];
-  if(template){
-    const model=fitClone(template,2.55);
-    model.position.y+=.08;
-    holder.add(model);holder.userData.loadedAsset=p.asset;
-    modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
-  }else if(['globe','book','house'].includes(p.asset)){
-    const model=createCustomProjectModel(p.asset);model.scale.setScalar(.95);model.position.y=.35;holder.add(model);holder.userData.loadedAsset=p.asset;
+  // The books, globe and house use authored procedural 3D objects; all other projects are hydrated from GLB.
+  if(['globe','book','house'].includes(p.asset)){
+    const model=createCustomProjectModel(p.asset);
+    model.scale.setScalar(.95);model.position.y=.35;holder.add(model);
+    holder.userData.loadedAsset=p.asset;
   }else{
-    const marker=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,2),materials.coral);marker.position.y=1.2;marker.castShadow=true;marker.userData.fallbackMarker=true;holder.add(marker);
+    const marker=new THREE.Mesh(new THREE.IcosahedronGeometry(.58,1),materials.coral);
+    marker.position.y=1.05;marker.userData.fallbackMarker=true;holder.add(marker);
   }
-  const glow=new THREE.Mesh(new THREE.SphereGeometry(.12,12,10),new THREE.MeshStandardMaterial({color:0xd9edb1,emissive:0xb4d17d,emissiveIntensity:1.4,roughness:.3}));glow.position.set(0,2.05,0);g.add(glow);
   projectObjects.push(g);
+}
+function hydrateProjectModels(){
+  const groups=new Map();
+  projects.forEach((p,index)=>{
+    if(['globe','book','house'].includes(p.asset)||!templates[p.asset])return;
+    if(!groups.has(p.asset))groups.set(p.asset,[]);
+    groups.get(p.asset).push(index);
+  });
+  for(const [asset,indices] of groups){
+    const prepared=fitClone(templates[asset],2.55);
+    prepared.position.y+=.08;
+    prepared.updateMatrixWorld(true);
+    const meshes=[];
+    prepared.traverse(object=>{if(object.isMesh)meshes.push(object)});
+    if(!meshes.length)continue;
+    // Remove loading markers or any early copies; one instanced group now represents every project of this type.
+    for(const index of indices){
+      const holder=projectObjects[index]?.children.find(child=>child.type==='Group');
+      if(!holder)continue;
+      while(holder.children.length)holder.remove(holder.children[0]);
+    }
+    const placement=new THREE.Matrix4();
+    const instanceTransform=new THREE.Matrix4();
+    for(const mesh of meshes){
+      const batch=new THREE.InstancedMesh(mesh.geometry,mesh.material,indices.length);
+      batch.userData.projectIndices=indices.slice();
+      batch.castShadow=false;batch.receiveShadow=false;batch.frustumCulled=true;
+      indices.forEach((projectIndex,instanceIndex)=>{
+        const position=projectObjects[projectIndex].position;
+        placement.makeTranslation(position.x,.65,position.z);
+        instanceTransform.copy(placement).multiply(mesh.matrixWorld);
+        batch.setMatrixAt(instanceIndex,instanceTransform);
+      });
+      batch.instanceMatrix.needsUpdate=true;
+      batch.computeBoundingSphere();
+      scene.add(batch);
+      projectInstancedObjects.push(batch);
+    }
+  }
 }
 function placeProjects(){
   projects.forEach((p,i)=>createProjectObject(i));
@@ -876,9 +912,16 @@ function bindUI(){
 function pickProject(x,y){
   const pointer=new THREE.Vector2((x/innerWidth)*2-1,-(y/innerHeight)*2+1);
   const ray=new THREE.Raycaster();ray.setFromCamera(pointer,camera);
-  const hits=ray.intersectObjects(projectObjects,true);
+  const hits=ray.intersectObjects([...projectObjects,...projectInstancedObjects],true);
   if(!hits.length)return;
-  let target=hits[0].object;
+  const hit=hits[0];
+  const indices=hit.object.userData.projectIndices;
+  if(Array.isArray(indices)&&Number.isInteger(hit.instanceId)){
+    const projectIndex=indices[hit.instanceId];
+    if(Number.isInteger(projectIndex))showProject(projectIndex);
+    return;
+  }
+  let target=hit.object;
   while(target&&!Number.isInteger(target.userData.project))target=target.parent;
   if(target)showProject(target.userData.project);
 }
@@ -975,22 +1018,8 @@ async function boot(){
   });
   Promise.all(jobs).then(()=>{
     addHubDisplays();
-    let cursor=0;
-    const hydrateBatch=()=>{
-      const end=Math.min(cursor+5,projectObjects.length);
-      for(;cursor<end;cursor++){
-        const group=projectObjects[cursor],p=projects[cursor];
-        const holder=group.children.find(c=>c.type==='Group');
-        if(!holder||!templates[p.asset]||holder.userData.loadedAsset===p.asset)continue;
-        while(holder.children.length)holder.remove(holder.children[0]);
-        const model=fitClone(templates[p.asset],2.55);
-        model.position.y+=.08;holder.add(model);holder.userData.loadedAsset=p.asset;
-        modelRoots.push({object:model,phase:cursor*.71,baseY:model.position.y});
-      }
-      if(cursor<projectObjects.length)requestAnimationFrame(hydrateBatch);
-      else updateLoading(100,'WORLD READY');
-    };
-    requestAnimationFrame(hydrateBatch);
+    hydrateProjectModels();
+    updateLoading(100,'WORLD READY');
   });
 }
 addEventListener('resize',resize);
