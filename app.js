@@ -122,7 +122,7 @@ scene.add(new THREE.HemisphereLight(0xfff7e7, 0x65745c, 1.7));
 const sun = new THREE.DirectionalLight(0xfff0d7, 3.1);
 sun.position.set(-48,78,34);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left = -110;
 sun.shadow.camera.right = 110;
 sun.shadow.camera.top = 110;
@@ -266,6 +266,8 @@ const templates={};
 const loadProgress={};
 let carRig=null,carBody=null,carWheels=[],frontWheels=[],treeTemplate=null;
 const modelRoots=[];
+const spinObjects=[];
+const fittedModelCache=new Map();
 const projectObjects=[];
 const sectionObjects=[];
 const clock=new THREE.Clock();
@@ -423,15 +425,20 @@ function createPlinth(group,index){
 }
 function fitClone(template,targetSize){
   if(!template)return null;
-  const root=template.clone(true);
-  const box=new THREE.Box3().setFromObject(root);
-  const size=box.getSize(new THREE.Vector3());
-  const center=box.getCenter(new THREE.Vector3());
-  const scale=targetSize/Math.max(size.x,size.y,size.z,0.001);
-  root.scale.setScalar(scale);
-  root.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
-  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  return root;
+  const cacheKey=String(Object.keys(templates).find(k=>templates[k]===template)||'model')+'_'+targetSize;
+  let prepared=fittedModelCache.get(cacheKey);
+  if(!prepared){
+    prepared=template.clone(true);
+    const box=new THREE.Box3().setFromObject(prepared);
+    const size=box.getSize(new THREE.Vector3());
+    const center=box.getCenter(new THREE.Vector3());
+    const scale=targetSize/Math.max(size.x,size.y,size.z,0.001);
+    prepared.scale.setScalar(scale);
+    prepared.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+    prepared.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+    fittedModelCache.set(cacheKey,prepared);
+  }
+  return prepared.clone(true);
 }
 function projectPosition(i){
   const cols=7,rows=Math.ceil(projects.length/cols),col=i%cols,row=Math.floor(i/cols);
@@ -485,7 +492,7 @@ function createCustomProjectModel(type){
     const rings=[new THREE.Mesh(new THREE.TorusGeometry(1.26,.025,8,80),materials.brass),new THREE.Mesh(new THREE.TorusGeometry(1.26,.018,8,80),materials.cream)];
     rings[0].rotation.x=Math.PI/2;rings[1].rotation.set(.55,.3,.2);rings.forEach(r=>earth.add(r));
     const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,.45,28),materials.brass);base.position.y=-1.38;earth.add(base);
-    earth.userData.spin=true;g.userData.spinObject=earth;
+    earth.userData.spin=true;g.userData.spinObject=earth;spinObjects.push(earth);
   }
   return g;
 }
@@ -495,7 +502,7 @@ function addHubDisplays(){
     const stand=new THREE.Group();stand.position.set(0,1.1,2.1);stand.userData.sectionDisplay=true;hub.add(stand);
     const template=templates[section.asset];
     if(template){
-      const model=fitClone(template,2.65);stand.add(model);
+      const model=fitClone(template,2.65);stand.add(model);stand.userData.loadedAsset=section.asset;
       modelRoots.push({object:model,phase:section.x*.03,baseY:model.position.y});
     }else{
       stand.add(createCustomProjectModel(section.asset));
@@ -522,7 +529,7 @@ function addTrees(){
   ];
   spots.forEach((p,i)=>{
     const t=templates.tree.clone(true);
-    const box=new THREE.Box3().setFromObject(t),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
+    const box=new THREE.Box3().setFromObject(templates.tree),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
     const scale=(4.3+(i%4)*.35)/max;t.scale.setScalar(scale);
     t.position.set(p[0],-.05,p[1]);
     t.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
@@ -838,7 +845,7 @@ function animate(){
     // Gentle movement in the environment keeps the world from feeling static.
   }
   modelRoots.forEach(m=>{m.object.position.y=m.baseY+Math.sin(t*1.15+m.phase)*.055});
-  scene.traverse(o=>{if(o.userData&&o.userData.spin&&o.parent)o.rotation.y+=dt*.12});
+  spinObjects.forEach(o=>{o.rotation.y+=dt*.12});
   renderer.render(scene,camera);
 }
 
