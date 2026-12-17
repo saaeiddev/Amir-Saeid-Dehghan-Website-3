@@ -284,7 +284,8 @@ function buildCar(source) {
   carWheels = [];
   frontWheels = [];
   carRig = new THREE.Group();
-  carRig.position.set(0,.15,-7);
+  carRig.position.set(14,.15,-19);
+  heading=-.65;
   scene.add(carRig);
   let model;
   if (source) {
@@ -416,6 +417,7 @@ function makeRoad(points,width=7){
 }
 
 makeRoad([[-2,103],[-4,72],[0,44],[1,12],[0,-18],[1,-55],[0,-84]],8);
+makeRoad([[14,-19],[11,-13],[7,-8],[3,-3],[0,0]],8);
 function makeProjectRingRoad(radius=103,width=8){
   const road=new THREE.Mesh(new THREE.RingGeometry(radius-width/2,radius+width/2,192),materials.asphalt);
   road.rotation.x=-Math.PI/2;road.position.y=.035;road.receiveShadow=true;scene.add(road);
@@ -645,9 +647,9 @@ function hydrateHubDisplays(){
 function addTrees(){
   if(!templates.tree)return;
   const spots=[
-    [-77,-70],[-84,-34],[-86,16],[-69,65],[-35,83],[36,82],[68,66],[86,30],
-    [83,-27],[67,-68],[32,-84],[-36,-85],
-    [-150,-74],[-151,0],[-144,78],[-78,151],[5,151],[82,143],[149,72],[152,-14],[142,-92],[-4,-151]
+    [-28,-34],[-35,-20],[-32,9],[-29,42],[29,-34],[34,-18],[31,14],[34,43],
+    [-58,-62],[-63,2],[-58,59],[58,-61],[62,1],[60,60],
+    [-132,-76],[-145,8],[-126,84],[-77,142],[12,151],[86,137],[146,72],[151,-20],[132,-100],[-12,-146]
   ];
   spots.forEach((p,i)=>{
     const tree=templates.tree.clone(true);
@@ -715,14 +717,14 @@ function makeDisplaySign(text){
 
 function addWorldArchitecture(){
   // A central welcoming plaza with concentric stone inlays and a large monogram marker.
-  const plaza=new THREE.Mesh(new THREE.CylinderGeometry(12.8,13.8,.55,64),materials.concrete);plaza.position.set(0,-.04,0);plaza.receiveShadow=true;plaza.castShadow=true;scene.add(plaza);
-  const plazaInlay=new THREE.Mesh(new THREE.CylinderGeometry(11.7,11.7,.09,64),materials.cream);plazaInlay.position.set(0,.29,0);scene.add(plazaInlay);
-  addRing(0,0,10.8,0xb0bd88,.38);
+  const plaza=new THREE.Mesh(new THREE.CylinderGeometry(10.6,11.1,.36,64),materials.concrete);plaza.position.set(0,-.04,0);plaza.receiveShadow=true;plaza.castShadow=true;scene.add(plaza);
+  const plazaInlay=new THREE.Mesh(new THREE.CylinderGeometry(9.8,9.8,.08,64),materials.cream);plazaInlay.position.set(0,.19,0);scene.add(plazaInlay);
+  addRing(0,0,9.4,0xb0bd88,.25);
   const sign=makeSprite('AMIR SAEID DEHGHAN','MULTIMEDIA ARTIST · 3D PORTFOLIO',760);
-  sign.position.set(0,5.9,0);sign.scale.set(17,3.1,1);scene.add(sign);
-  const signBase=new THREE.Mesh(new THREE.CylinderGeometry(4.5,5.1,.9,36),materials.dark);signBase.position.set(0,.68,0);signBase.castShadow=true;scene.add(signBase);
-  const centralOrb=new THREE.Mesh(new THREE.SphereGeometry(1.35,36,28),new THREE.MeshPhysicalMaterial({color:0xc7d7ad,metalness:.35,roughness:.18,clearcoat:1,clearcoatRoughness:.12}));centralOrb.position.set(0,2.2,0);centralOrb.castShadow=true;scene.add(centralOrb);
-  const orbRing=new THREE.Mesh(new THREE.TorusGeometry(2.0,.045,8,80),materials.brass);orbRing.rotation.x=Math.PI/2;orbRing.position.set(0,2.2,0);scene.add(orbRing);
+  sign.position.set(0,4.7,0);sign.scale.set(9.5,1.8,1);scene.add(sign);
+  const signBase=new THREE.Mesh(new THREE.CylinderGeometry(2.25,2.65,.42,48),materials.dark);signBase.position.set(0,.42,0);signBase.castShadow=true;scene.add(signBase);
+  const centralOrb=new THREE.Mesh(new THREE.SphereGeometry(.68,48,36),new THREE.MeshPhysicalMaterial({color:0xc7d7ad,metalness:.35,roughness:.18,clearcoat:1,clearcoatRoughness:.12}));centralOrb.position.set(0,1.35,0);centralOrb.castShadow=true;scene.add(centralOrb);
+  const orbRing=new THREE.Mesh(new THREE.TorusGeometry(1.05,.035,8,80),materials.brass);orbRing.rotation.x=Math.PI/2;orbRing.position.set(0,1.35,0);scene.add(orbRing);
   sections.forEach(makeHub);
   for(let i=0;i<10;i++){
     const angle=i/10*Math.PI*2,r=15.6;
@@ -741,6 +743,14 @@ function addWorldArchitecture(){
   }
   const pavilionSign=makeSprite('THE CREATIVE PAVILION','A PLACE FOR IDEAS',540);pavilionSign.position.set(0,10,0);pavilionSign.scale.set(10.5,2.2,1);pavilion.add(pavilionSign);
 }
+
+  // A dedicated vehicle arrival court keeps the car clear of the central monument.
+  const arrival=new THREE.Mesh(new THREE.CircleGeometry(7.2,64),materials.asphalt);
+  arrival.rotation.x=-Math.PI/2;arrival.position.set(14,.045,-19);arrival.receiveShadow=true;scene.add(arrival);
+  const arrivalEdge=new THREE.Mesh(new THREE.TorusGeometry(7.05,.14,10,72),materials.brass);
+  arrivalEdge.rotation.x=Math.PI/2;arrivalEdge.position.set(14,.08,-19);scene.add(arrivalEdge);
+  const arrivalInset=new THREE.Mesh(new THREE.TorusGeometry(5.85,.045,8,72),materials.cream);
+  arrivalInset.rotation.x=Math.PI/2;arrivalInset.position.set(14,.09,-19);scene.add(arrivalInset);
 
 function initMap(){
   $('#map-list').innerHTML=sections.map(s=>'<button class="map-row" data-dest="'+s.id+'">'+s.label+' <span>↗</span></button>').join('');
@@ -858,12 +868,12 @@ function createFallbackMarker(type){
 function bindUI(){
   $('#start-drive').addEventListener('click',()=>{
     started=true;$('#intro').classList.add('hidden');$('#hud').classList.add('visible');$('#controls-hint').classList.add('visible');$('#mobile-controls').classList.add('visible');
-    if(carRig){carRig.position.set(0,.15,-7);heading=0;velocity=0}
+    if(carRig){carRig.position.set(14,.15,-19);heading=-.65;velocity=0}
     notify('YOU ARE IN CONTROL — EXPLORE THE WORLD');
   });
   $('#brand-home').addEventListener('click',e=>{
     e.preventDefault();started=false;velocity=0;heading=0;
-    if(carRig)carRig.position.set(0,.15,-7);
+    if(carRig)carRig.position.set(14,.15,-19);heading=-.65;
     $('#intro').classList.remove('hidden');$('#hud').classList.remove('visible');$('#controls-hint').classList.remove('visible');$('#mobile-controls').classList.remove('visible');
     closeProject();$('#modal-backdrop').classList.remove('open');$('#side-menu').classList.remove('open');$('#map-panel').classList.remove('open');
   });
@@ -966,8 +976,8 @@ function updateCar(dt){
 function updateCamera(dt){
   if(!carRig)return;
   const followHeading=heading+cameraOrbit;
-  const distance=12.8;
-  const height=5.2+cameraPitch*6;
+  const distance=9.8;
+  const height=4.25+cameraPitch*3.4;
   const target=new THREE.Vector3(carRig.position.x,carRig.position.y+1.1,carRig.position.z);
   const desired=new THREE.Vector3(
     carRig.position.x-Math.sin(followHeading)*distance,
@@ -975,7 +985,7 @@ function updateCamera(dt){
     carRig.position.z-Math.cos(followHeading)*distance
   );
   camera.position.lerp(desired,1-Math.pow(.0008,dt));
-  camera.lookAt(target.x,target.y+cameraPitch*1.6,target.z);
+  camera.lookAt(target.x,target.y+.38+cameraPitch*.65,target.z);
 }
 
 function animate(){
