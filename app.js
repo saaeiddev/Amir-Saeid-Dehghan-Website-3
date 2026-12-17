@@ -168,7 +168,7 @@ ground.rotation.x=-Math.PI/2;ground.position.y=-.3;ground.receiveShadow=true;sce
 function addHillRing(){
   const colors=[0x9fae7f,0xaebe8e,0x8da178,0xc9b58f];
   for(let i=0;i<34;i++){
-    const a=i/52*Math.PI*2;
+    const a=i/34*Math.PI*2;
     const r=108+Math.random()*15;
     const h=11+Math.random()*20;
     const g=new THREE.Mesh(new THREE.DodecahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:colors[i%colors.length],roughness:1}));
@@ -479,19 +479,20 @@ function createCustomProjectModel(type){
     const chimney=new THREE.Mesh(new THREE.BoxGeometry(.26,.65,.28),materials.coral);chimney.position.set(.55,2.2,-.36);g.add(chimney);
   }else if(type==='globe'){
     const earth=new THREE.Group();g.add(earth);
-    const ocean=new THREE.Mesh(new THREE.SphereGeometry(1.18,48,32),new THREE.MeshStandardMaterial({color:0x5b9cac,metalness:.08,roughness:.55}));
-    earth.add(ocean);
+    const earthMat=new THREE.MeshStandardMaterial({color:0x8bb2a8,metalness:.04,roughness:.7});
+    const ocean=new THREE.Mesh(new THREE.SphereGeometry(1.18,64,48),earthMat);ocean.castShadow=true;earth.add(ocean);
+    const earthTex=new THREE.TextureLoader().load('https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg',tex=>{tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;earthMat.map=tex;earthMat.color.set(0xffffff);earthMat.needsUpdate=true});
     const rings=[new THREE.Mesh(new THREE.TorusGeometry(1.26,.025,8,80),materials.brass),new THREE.Mesh(new THREE.TorusGeometry(1.26,.018,8,80),materials.cream)];
     rings[0].rotation.x=Math.PI/2;rings[1].rotation.set(.55,.3,.2);rings.forEach(r=>earth.add(r));
-    for(let i=0;i<6;i++){const land=new THREE.Mesh(new THREE.SphereGeometry(1.19,28,18,0,Math.PI/2.2,.3,1.0),new THREE.MeshStandardMaterial({color:0x9fae77,roughness:1}));land.rotation.set(i*.8,i*1.1,.2);earth.add(land)}
-    earth.userData.spin=true;
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,.45,28),materials.brass);base.position.y=-1.38;earth.add(base);
+    earth.userData.spin=true;g.userData.spinObject=earth;
   }
   return g;
 }
 function addHubDisplays(){
   sections.forEach(section=>{
     const hub=sectionObjects.find(o=>o.userData.section.id===section.id);if(!hub)return;
-    const stand=new THREE.Group();stand.position.set(0,1.1,2.1);hub.add(stand);
+    const stand=new THREE.Group();stand.position.set(0,1.1,2.1);stand.userData.sectionDisplay=true;hub.add(stand);
     const template=templates[section.asset];
     if(template){
       const model=fitClone(template,2.65);stand.add(model);
@@ -501,6 +502,18 @@ function addHubDisplays(){
     }
   });
 }
+function hydrateHubDisplays(){
+  sections.forEach(section=>{
+    const hub=sectionObjects.find(o=>o.userData.section.id===section.id);if(!hub)return;
+    const stand=hub.children.find(o=>o.userData.sectionDisplay);if(!stand)return;
+    const template=templates[section.asset];
+    if(!template||stand.userData.loadedAsset===section.asset)return;
+    while(stand.children.length)stand.remove(stand.children[0]);
+    const model=fitClone(template,2.65);stand.add(model);stand.userData.loadedAsset=section.asset;
+    modelRoots.push({object:model,phase:section.x*.03,baseY:model.position.y});
+  });
+}
+
 function addTrees(){
   if(!templates.tree)return;
   const spots=[
@@ -825,6 +838,7 @@ function animate(){
     // Gentle movement in the environment keeps the world from feeling static.
   }
   modelRoots.forEach(m=>{m.object.position.y=m.baseY+Math.sin(t*1.15+m.phase)*.055});
+  scene.traverse(o=>{if(o.userData&&o.userData.spin&&o.parent)o.rotation.y+=dt*.12});
   renderer.render(scene,camera);
 }
 
@@ -866,6 +880,7 @@ async function boot(){
   setTimeout(()=>$('#loading').classList.add('done'),500);
   // Models which finish after the first frame are still upgraded in place.
   Promise.all(jobs).then(()=>{
+    hydrateHubDisplays();
     projectObjects.forEach((group,index)=>{
       const p=projects[index],holder=group.children.find(c=>c.type==='Group');
       if(!holder||!templates[p.asset]||holder.userData.loadedAsset===p.asset)return;
