@@ -105,7 +105,7 @@ const renderer = new THREE.WebGLRenderer({
 });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -116,7 +116,7 @@ scene.environment = null;
 scene.add(new THREE.HemisphereLight(0xfff7e7, 0x65745c, 1.7));
 const sun = new THREE.DirectionalLight(0xfff0d7, 3.1);
 sun.position.set(-48,78,34);
-sun.castShadow = true;
+sun.castShadow = false;
 sun.shadow.mapSize.set(512,512);
 sun.shadow.camera.left = -110;
 sun.shadow.camera.right = 110;
@@ -399,8 +399,8 @@ function addTrees(){
   if(!templates.tree)return;
   // A small number of detailed tree instances frame the landscape without flooding the GPU with draw calls.
   const spots=[];
-  for(let i=0;i<18;i++){
-    const a=i/18*Math.PI*2,r=143+(i%3)*4;
+  for(let i=0;i<12;i++){
+    const a=i/12*Math.PI*2,r=143+(i%3)*4;
     spots.push([Math.cos(a)*r,Math.sin(a)*r]);
   }
   spots.forEach((p,i)=>{
@@ -419,7 +419,7 @@ function addGrassAndFlowers(){
   const grassColors=[0x66835d,0x78936a,0x91a479,0x536f52,0xa5b184];
   const grassMaterials=grassColors.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
   const dummy=new THREE.Object3D();
-  const totalPerColor=260;
+  const totalPerColor=120;
   const grassInstances=grassMaterials.map(m=>{
     const mesh=new THREE.InstancedMesh(bladeGeo,m,totalPerColor);
     mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);return mesh;
@@ -427,7 +427,7 @@ function addGrassAndFlowers(){
   const flowerGeo=new THREE.SphereGeometry(.105,8,6);
   const flowerMaterials=[0xd99a8a,0xe8d8ab,0xe9e4d4,0xb9c9a1].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}));
   const flowerInstances=flowerMaterials.map(m=>{
-    const mesh=new THREE.InstancedMesh(flowerGeo,m,95);
+    const mesh=new THREE.InstancedMesh(flowerGeo,m,48);
     mesh.castShadow=false;mesh.receiveShadow=false;scene.add(mesh);return mesh;
   });
   const grassCounts=grassMaterials.map(()=>0),flowerCounts=flowerMaterials.map(()=>0);
@@ -444,7 +444,7 @@ function addGrassAndFlowers(){
     grassInstances[kind].setMatrixAt(grassCounts[kind]++,dummy.matrix);
     if(Math.random()<.12){
       const f=Math.floor(Math.random()*flowerInstances.length);
-      if(flowerCounts[f]<95){
+      if(flowerCounts[f]<48){
         dummy.position.set(x,.61,z);dummy.rotation.set(0,Math.random()*Math.PI*2,0);
         const fs=.65+Math.random()*.65;dummy.scale.set(fs,fs*.6,fs);dummy.updateMatrix();
         flowerInstances[f].setMatrixAt(flowerCounts[f]++,dummy.matrix);
