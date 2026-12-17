@@ -226,7 +226,7 @@ function createFallbackCar() {
     rim.rotation.z = Math.PI / 2; wheel.add(rim);
     group.add(wheel);
     carWheels.push({node: wheel, base: wheel.rotation.clone()});
-    if (z > 0) frontWheels.push(wheel);
+    if (z > 0) frontWheels.push({node:wheel,base:wheel.rotation.clone(),axis:'y'});
   }
   group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return group;
@@ -906,7 +906,7 @@ function updateCar(dt){
       w.node.rotation.x=w.base.x+spin;
       w.node.rotation.z=w.base.z;
     });
-    frontWheels.forEach(w=>{w.rotation.z=steer*.22});
+    frontWheels.forEach(w=>{w.node.rotation[w.axis]=w.base[w.axis]+steer*.24});
   }
   if(engineAudio&&soundEnabled){
     engineAudio.osc.frequency.setTargetAtTime(44+Math.abs(velocity)*4.1,engineAudio.ctx.currentTime,.08);
