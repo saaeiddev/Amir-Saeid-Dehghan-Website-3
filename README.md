@@ -25,6 +25,6 @@ The app attempts to load the Khronos glTF Sample Assets CarConcept model. A deta
 - Mobile: on-screen steering and pedals
 
 ## Deployment
-GitHub Pages → Deploy from branch → main → /(root).
+In repository Settings → Pages, set Build and deployment → Source to **GitHub Actions**. Then rerun the **Deploy Website 3 to GitHub Pages** workflow from the Actions tab.
 
 The original portfolio at https://amirsaeiddehghan.ir/ is not modified by this repository.
