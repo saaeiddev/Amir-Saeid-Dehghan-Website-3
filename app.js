@@ -1,139 +1,810 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const $=s=>document.querySelector(s);
-const projects=[
-["Interactive 3D Childhood Game Nostalgia","Games · 3D World","A playful interactive 3D journey through the games and memories that shaped a generation.","https://saaeiddev.github.io/Video-Game-Nostalgia-/","console"],
-["3D Car Engine Explorer","Automotive · Engineering","Explore a detailed 3D car engine and its mechanical systems.","https://amirsaeiddehghan.ir/engine-lab/","engine"],
-["3D Human Brain Atlas","Neuroscience · 3D Anatomy","An interactive atlas for exploring the human brain and its structures.","https://saaeiddev.github.io/Neuro-Vista/neurovista-atlas/#/","brain"],
-["Galaxy Velocity: Combat Racers","Game · Racing","A playable sci-fi combat racing experience.","https://saaeiddev.github.io/Galaxy-Velocity-Combat-Racers/","race"],
-["Azadi Studio","Creative Studio","A creative studio for ideas, visual storytelling and digital experiences.","https://azadistudio.ir/","film"],
-["Interactive 3D Human Eye Anatomy","Anatomy · Education","An interactive 3D exploration of the human eye and visual system.","https://saaeiddev.github.io/Eye/#top","eye"],
-["Interactive 3D Video Game Museum","Games · Digital Museum","A digital museum celebrating video game history, hardware and culture.","https://saaeiddev.github.io/Interactive-Museum-of-Games/#games","arcade"],
-["Iranian Dubbing Artists Gallery","Cinema · Voice","An interactive gallery dedicated to Iranian dubbing artists.","https://saaeiddev.github.io/Doobleh/","mic"],
-["My Cat","Personal · 3D Experience","A small interactive 3D experience inspired by Mocha.","https://saaeiddev.github.io/my-cat/","cat"],
-["GearWorks — Auto Service","Automotive · 3D","A cinematic interactive automotive workshop experience.","https://saaeiddev.github.io/GearWorks-/","wrench"],
-["MindWave — Neurofeedback Platform","Neuroscience · Web App","An interactive neurofeedback platform and dashboard concept.","https://saaeiddev.github.io/MindWave/?v=601881e#Dashboard","brain"],
-["Device Repair — 3D Hardware Explorer","Technology · Education","Explore the components and systems inside everyday devices.","https://saaeiddev.github.io/Device-Repair-/","phone"],
-["AMIR SAEID DEHGHAN — PERSONAL DESKTOP","Personal Website · macOS","A desktop-inspired personal portfolio with folders, windows and interactive navigation.","https://saaeiddev.github.io/Amir-Saeid-Dehghan-Website-2-/","desktop"],
-["Camera — Interactive 3D Camera Explorer","Photography · 3D","Explore a detailed interactive camera experience.","https://saaeiddev.github.io/Camera/","camera"],
-["Lovely iPhone — Interactive 3D iPhone Experience","Technology · 3D","An interactive 3D exploration of the iPhone.","https://saaeiddev.github.io/Lovely-iPhone-/","phone"],
-["My Health — Personal Wellness & Joy App","Wellness · Web App","A personal wellness and lifestyle web experience.","https://saaeiddev.github.io/My-Health-App-/","heart"],
-["IVI — Interactive 3D Vehicle Simulator","Automotive · Simulation","Explore a 3D vehicle, engine bay and diagnostic systems.","https://saaeiddev.github.io/IVI/","car"],
-["SAEID & MOCHA","Game · Endless Runner","A playable jetpack endless-runner adventure.","https://saaeiddev.github.io/Saeid-Mocha-/","cat"],
-["World Explorer — Interactive 3D Globe","Geography · 3D","An interactive globe for exploring our world and its countries.","https://saaeiddev.github.io/World-Explorer-/","globe"],
-["3D Product Manual — Interactive Product Explorer","Product · 3D","An interactive 3D product manual and exploration experience.","https://saaeiddev.github.io/3D-Product-Manual-Project/","box"],
-["3D Automotive Dashboard Lab","Automotive · Interface","An interactive 3D automotive cockpit and dashboard experience.","https://saaeiddev.github.io/3D-Automotive-Dashboard-Lab/","dashboard"],
-["Chaos Legends","Game · 3D Action","A playable third-person fantasy action shooter.","https://saaeiddev.github.io/Chaos-Legends/","sword"],
-["AI Playground — Interactive 3D Neural Network Lab","AI · Neural Networks","Explore artificial neurons and neural network systems in 3D.","https://saaeiddev.github.io/AI-Playground-/","brain"],
-["NeuroSeed AI — Iris Neural Network Lab","AI · Machine Learning","An interactive iris classification and neuron explorer.","https://saaeiddev.github.io/NeuroSeed-Iris-AI/","flower"],
-["Neuroforge — AI MRI Analyzer","AI · Medical Imaging","An interactive 3D MRI viewer and anatomical atlas concept.","https://saaeiddev.github.io/AI-MRI-Analyzer/","scan"],
-["Investverse — Interactive 3D Investment World","Finance · 3D","Explore investment methods through an interactive 3D world.","https://saaeiddev.github.io/Investverse/","chart"],
-["Robotics Nexus — Interactive 3D Robotics Lab","Robotics · 3D","Explore and learn with interactive robotic systems.","https://saaeiddev.github.io/Robotics-Lab-3D/","robot"],
-["Game Mechanics Lab — Interactive 3D Game Development Lab","Game Development · 3D","Explore physics, character controls and game AI.","https://saaeiddev.github.io/Game-Mechanics-Lab/","controller"],
-["Cozy Game Station — Interactive Gaming Experience","Games · Interactive","Explore game genres in a cozy rainy-night setting.","https://saaeiddev.github.io/Cozy-Game-Station/","console"],
-["ATOM — The Structure of Matter","Science · 3D","Explore atomic models, orbitals and the periodic table.","https://saaeiddev.github.io/Atom/","atom"],
-["3D Biology Class — Interactive Biology Lab","Biology · Education","Explore cells, neurons and biology in an interactive 3D lab.","https://saaeiddev.github.io/3d-biology-class-/","cell"],
-["Saeid Words — Personal Dictionary","Language · Web App","A personal interactive dictionary for words and meanings.","https://saaeiddev.github.io/Saeid-Words/","book"],
-["NeuroVerse — Human Mind & Artificial Intelligence","AI · Neuroscience","An interactive experience connecting the human brain and artificial intelligence.","https://saaeiddev.github.io/Neuro-verse/","brain"],
-["Generative AI — Interactive Learning Playground","AI · Education","Explore generative AI types, models and how they work.","https://saaeiddev.github.io/Generative-AI/","ai"],
-["Saeid House — Interactive 3D Dollhouse","3D · Architecture","Explore a cozy interactive 3D home.","https://saaeiddev.github.io/Saeid-House/","house"]
+const $ = (selector) => document.querySelector(selector);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const damp = (a, b, lambda, dt) => THREE.MathUtils.damp(a, b, lambda, dt);
+
+const projects = [
+  {name:'Interactive 3D Childhood Game Nostalgia',category:'GAMES · 3D WORLD',description:'A playful interactive 3D journey through the games and memories that shaped a generation.',url:'https://saaeiddev.github.io/Video-Game-Nostalgia-/',asset:'console'},
+  {name:'3D Car Engine Explorer',category:'AUTOMOTIVE · ENGINEERING',description:'Explore a detailed 3D car engine and its mechanical systems.',url:'https://amirsaeiddehghan.ir/engine-lab/',asset:'car'},
+  {name:'3D Human Brain Atlas',category:'NEUROSCIENCE · 3D ANATOMY',description:'An interactive atlas for exploring the human brain and its structures.',url:'https://saaeiddev.github.io/Neuro-Vista/neurovista-atlas/#/',asset:'brain'},
+  {name:'Galaxy Velocity: Combat Racers',category:'GAME · RACING',description:'A playable sci-fi combat racing experience.',url:'https://saaeiddev.github.io/Galaxy-Velocity-Combat-Racers/',asset:'car'},
+  {name:'Azadi Studio',category:'CREATIVE STUDIO',description:'A creative studio for ideas, visual storytelling and digital experiences.',url:'https://azadistudio.ir/',asset:'camera'},
+  {name:'Interactive 3D Human Eye Anatomy',category:'ANATOMY · EDUCATION',description:'An interactive 3D exploration of the human eye and visual system.',url:'https://saaeiddev.github.io/Eye/#top',asset:'eye'},
+  {name:'Interactive 3D Video Game Museum',category:'GAMES · DIGITAL MUSEUM',description:'A digital museum celebrating video game history, hardware and culture.',url:'https://saaeiddev.github.io/Interactive-Museum-of-Games/#games',asset:'controller'},
+  {name:'Iranian Dubbing Artists Gallery',category:'CINEMA · VOICE',description:'An interactive gallery dedicated to Iranian dubbing artists.',url:'https://saaeiddev.github.io/Doobleh/',asset:'mic'},
+  {name:'My Cat',category:'PERSONAL · 3D EXPERIENCE',description:'A small interactive 3D experience inspired by Mocha.',url:'https://saaeiddev.github.io/my-cat/',asset:'cat'},
+  {name:'GearWorks — Auto Service',category:'AUTOMOTIVE · 3D',description:'A cinematic interactive automotive workshop experience.',url:'https://saaeiddev.github.io/GearWorks-/',asset:'car'},
+  {name:'MindWave — Neurofeedback Platform',category:'NEUROSCIENCE · WEB APP',description:'An interactive neurofeedback platform and dashboard concept.',url:'https://saaeiddev.github.io/MindWave/?v=601881e#Dashboard',asset:'brain'},
+  {name:'Device Repair — 3D Hardware Explorer',category:'TECHNOLOGY · EDUCATION',description:'Explore the components and systems inside everyday devices.',url:'https://saaeiddev.github.io/Device-Repair-/',asset:'phone'},
+  {name:'AMIR SAEID DEHGHAN — PERSONAL DESKTOP',category:'PERSONAL WEBSITE · MACOS',description:'A desktop-inspired personal portfolio with folders, windows and interactive navigation.',url:'https://saaeiddev.github.io/Amir-Saeid-Dehghan-Website-2-/',asset:'controller'},
+  {name:'Camera — Interactive 3D Camera Explorer',category:'PHOTOGRAPHY · 3D',description:'Explore a detailed interactive camera experience.',url:'https://saaeiddev.github.io/Camera/',asset:'camera'},
+  {name:'Lovely iPhone — Interactive 3D iPhone Experience',category:'TECHNOLOGY · 3D',description:'An interactive 3D exploration of the iPhone.',url:'https://saaeiddev.github.io/Lovely-iPhone-/',asset:'phone'},
+  {name:'My Health — Personal Wellness & Joy App',category:'WELLNESS · WEB APP',description:'A personal wellness and lifestyle web experience.',url:'https://saaeiddev.github.io/My-Health-App-/',asset:'brain'},
+  {name:'IVI — Interactive 3D Vehicle Simulator',category:'AUTOMOTIVE · SIMULATION',description:'Explore a 3D vehicle, engine bay and diagnostic systems.',url:'https://saaeiddev.github.io/IVI/',asset:'car'},
+  {name:'SAEID & MOCHA',category:'GAME · ENDLESS RUNNER',description:'A playable jetpack endless-runner adventure.',url:'https://saaeiddev.github.io/Saeid-Mocha-/',asset:'cat'},
+  {name:'World Explorer — Interactive 3D Globe',category:'GEOGRAPHY · 3D',description:'An interactive globe for exploring our world and its countries.',url:'https://saaeiddev.github.io/World-Explorer-/',asset:'globe'},
+  {name:'3D Product Manual — Interactive Product Explorer',category:'PRODUCT · 3D',description:'An interactive 3D product manual and exploration experience.',url:'https://saaeiddev.github.io/3D-Product-Manual-Project/',asset:'phone'},
+  {name:'3D Automotive Dashboard Lab',category:'AUTOMOTIVE · INTERFACE',description:'An interactive 3D automotive cockpit and dashboard experience.',url:'https://saaeiddev.github.io/3D-Automotive-Dashboard-Lab/',asset:'car'},
+  {name:'Chaos Legends',category:'GAME · 3D ACTION',description:'A playable third-person fantasy action shooter.',url:'https://saaeiddev.github.io/Chaos-Legends/',asset:'robot'},
+  {name:'AI Playground — Interactive 3D Neural Network Lab',category:'AI · NEURAL NETWORKS',description:'Explore artificial neurons and neural network systems in 3D.',url:'https://saaeiddev.github.io/AI-Playground-/',asset:'brain'},
+  {name:'NeuroSeed AI — Iris Neural Network Lab',category:'AI · MACHINE LEARNING',description:'An interactive iris classification and neuron explorer.',url:'https://saaeiddev.github.io/NeuroSeed-Iris-AI/',asset:'eye'},
+  {name:'Neuroforge — AI MRI Analyzer',category:'AI · MEDICAL IMAGING',description:'An interactive 3D MRI viewer and anatomical atlas concept.',url:'https://saaeiddev.github.io/AI-MRI-Analyzer/',asset:'brain'},
+  {name:'Investverse — Interactive 3D Investment World',category:'FINANCE · 3D',description:'Explore investment methods through an interactive 3D world.',url:'https://saaeiddev.github.io/Investverse/',asset:'atom'},
+  {name:'Robotics Nexus — Interactive 3D Robotics Lab',category:'ROBOTICS · 3D',description:'Explore and learn with interactive robotic systems.',url:'https://saaeiddev.github.io/Robotics-Lab-3D/',asset:'robot'},
+  {name:'Game Mechanics Lab — Interactive 3D Game Development Lab',category:'GAME DEVELOPMENT · 3D',description:'Explore physics, character controls and game AI.',url:'https://saaeiddev.github.io/Game-Mechanics-Lab/',asset:'controller'},
+  {name:'Cozy Game Station — Interactive Gaming Experience',category:'GAMES · INTERACTIVE',description:'Explore game genres in a cozy rainy-night setting.',url:'https://saaeiddev.github.io/Cozy-Game-Station/',asset:'console'},
+  {name:'ATOM — The Structure of Matter',category:'SCIENCE · 3D',description:'Explore atomic models, orbitals and the periodic table.',url:'https://saaeiddev.github.io/Atom/',asset:'atom'},
+  {name:'3D Biology Class — Interactive Biology Lab',category:'BIOLOGY · EDUCATION',description:'Explore cells, neurons and biology in an interactive 3D lab.',url:'https://saaeiddev.github.io/3d-biology-class-/',asset:'brain'},
+  {name:'Saeid Words — Personal Dictionary',category:'LANGUAGE · WEB APP',description:'A personal interactive dictionary for words and meanings.',url:'https://saaeiddev.github.io/Saeid-Words/',asset:'book'},
+  {name:'NeuroVerse — Human Mind & Artificial Intelligence',category:'AI · NEUROSCIENCE',description:'An interactive experience connecting the human brain and artificial intelligence.',url:'https://saaeiddev.github.io/Neuro-verse/',asset:'brain'},
+  {name:'Generative AI — Interactive Learning Playground',category:'AI · EDUCATION',description:'Explore generative AI types, models and how they work.',url:'https://saaeiddev.github.io/Generative-AI/',asset:'atom'},
+  {name:'Saeid House — Interactive 3D Dollhouse',category:'3D · ARCHITECTURE',description:'Explore a cozy interactive 3D home.',url:'https://saaeiddev.github.io/Saeid-House/',asset:'house'}
 ];
-const courses=[
-["High School Diploma in Mathematics and Physics","Mathematics & Physics"],["Bachelor’s Degree in Directing","Islamic Azad University"],["Network+","Tehran Technical Complex"],["Python Programming Language","Tehran Technical Complex"],["Fundamentals of Digital Marketing","Google"],["UI Design","Faradars"],["Cognitive Science","Faradars"],["Applied AI Foundations","OpenAI"],["International Driving Permit (IDP)","Touring & Automobile Club of the Islamic Republic of Iran"],["Filmmaking with Majid Barzegar","Karnameh Institute"],["Advanced Film Directing with Shahram Mokri","Karnameh Institute"],["Apple Teacher","Apple Education"]
+
+const courses = [
+  ['High School Diploma in Mathematics and Physics','Mathematics & Physics'],
+  ['Bachelor’s Degree in Directing','Islamic Azad University'],
+  ['Network+','Tehran Technical Complex'],
+  ['Python Programming Language','Tehran Technical Complex'],
+  ['Fundamentals of Digital Marketing','Google'],
+  ['UI Design','Faradars'],
+  ['Cognitive Science','Faradars'],
+  ['Applied AI Foundations','OpenAI'],
+  ['International Driving Permit (IDP)','Touring & Automobile Club of the Islamic Republic of Iran'],
+  ['Filmmaking with Majid Barzegar','Karnameh Institute'],
+  ['Advanced Film Directing with Shahram Mokri','Karnameh Institute'],
+  ['Apple Teacher','Apple Education']
 ];
-const links=[["Instagram","https://instagram.com/saeidartz"],["Behance","https://behance.net/amirsaeid"],["YouTube","https://youtube.com/@saeidworld"],["LinkedIn","https://linkedin.com/in/amirsaeiddehghan"],["GitHub","https://github.com/saaeiddev"],["SoundCloud","https://on.soundcloud.com/F6xwAihrUE5XmLXfnP"]];
-const sections=[
-{id:"about",label:"ABOUT ME",x:-33,z:-28},{id:"expertise",label:"EXPERTISE",x:0,z:-35},{id:"courses",label:"COURSES & CERTIFICATIONS",x:34,z:-26},
-{id:"portfolio",label:"PORTFOLIO",x:-34,z:22},{id:"projects",label:"WEBSITES & PROJECTS",x:0,z:32},{id:"books",label:"MY BOOKS",x:34,z:22},{id:"contact",label:"CONTACT",x:0,z:58}
+
+const socials = [
+  ['Instagram','https://instagram.com/saeidartz'],
+  ['Behance','https://behance.net/amirsaeid'],
+  ['YouTube','https://youtube.com/@saeidworld'],
+  ['LinkedIn','https://linkedin.com/in/amirsaeiddehghan'],
+  ['GitHub','https://github.com/saaeiddev'],
+  ['SoundCloud','https://on.soundcloud.com/F6xwAihrUE5XmLXfnP']
 ];
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ac8d0);scene.fog=new THREE.FogExp2(0x9ac8d0,.009);
-const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,700);
-const renderer=new THREE.WebGLRenderer({canvas:$('#scene'),antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
-scene.add(new THREE.HemisphereLight(0xe9f8ff,0x6e725d,2.1));
-const sun=new THREE.DirectionalLight(0xfff2d7,3.2);sun.position.set(-35,70,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
-const mat=(color,rough=.7,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mat(0x779b83));ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(250,100,0x638b7d,0x89a99a);grid.position.y=-.15;grid.material.transparent=true;grid.material.opacity=.2;scene.add(grid);
-function box(parent,x,y,z,sx,sy,sz,color,round=0){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color,.45));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function cyl(parent,x,y,z,r1,r2,h,color,seg=16){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),mat(color));m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m}
-function makeTree(x,z,scale=1){const g=new THREE.Group();cyl(g,0,1.1,0,.18,.26,2.2,0x73583d,8);for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.IcosahedronGeometry((1.1-i*.16)*scale,1),mat([0x5c9271,0x79a77a,0x9dbb83][i]));t.position.set((i-1)*.22,(2.1+i*.62)*scale,0);t.castShadow=true;g.add(t)}g.position.set(x,0,z);scene.add(g)}
-for(let i=0;i<65;i++){const x=(Math.random()-.5)*210,z=(Math.random()-.5)*210;if(Math.abs(x)<48&&Math.abs(z)<70)continue;makeTree(x,z,.65+Math.random()*.65)}
-// Playful, architected landscape: roads, pastel landmarks and seven portfolio districts.
-const roadMat=mat(0x343f48,.94);function road(x,z,w,d){const r=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),roadMat);r.position.set(x,-.08,z);r.receiveShadow=true;scene.add(r);for(let p=-d/2+2;p<d/2;p+=5){const dash=new THREE.Mesh(new THREE.BoxGeometry(.13,.02,1.8),mat(0xd7d9bd));dash.position.set(x,.0,z+p);scene.add(dash)}}
-road(0,0,12,150);road(0,0,120,12);
-for(const s of sections){const pad=new THREE.Mesh(new THREE.CylinderGeometry(9,10,.7,32),mat(0xd7c6a0));pad.position.set(s.x,-.1,s.z);pad.receiveShadow=true;pad.castShadow=true;scene.add(pad);const ring=new THREE.Mesh(new THREE.TorusGeometry(8.4,.12,8,64),new THREE.MeshStandardMaterial({color:0xd8ff67,emissive:0x8ea83a,emissiveIntensity:.55}));ring.rotation.x=Math.PI/2;ring.position.set(s.x,.32,s.z);scene.add(ring);for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,2.4,8),mat(0x445b65));p.position.set(s.x+Math.cos(i*Math.PI/2)*7.3,1.2,s.z+Math.sin(i*Math.PI/2)*7.3);scene.add(p);const l=new THREE.PointLight(0xd8ff67,1.1,7);l.position.set(p.position.x,2.5,p.position.z);scene.add(l)}}
-function makeLabel(text){const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle='rgba(16,25,33,.88)';ctx.fillRect(0,0,512,96);ctx.strokeStyle='#d8ff67';ctx.lineWidth=3;ctx.strokeRect(2,2,508,92);ctx.fillStyle='#d8ff67';ctx.font='bold 26px Manrope';ctx.textAlign='center';ctx.fillText(text.toUpperCase(),256,58);const tex=new THREE.CanvasTexture(c);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true}));s.scale.set(8,1.5,1);return s}
-sections.forEach(s=>{const label=makeLabel(s.label);label.position.set(s.x,4.6,s.z);scene.add(label)});
-function projectModel(type){const g=new THREE.Group();const gold=mat(0xd8ff67,.3,.25),dark=mat(0x253744,.38,.2),white=mat(0xdce8e8,.25,.1),blue=mat(0x5daac2,.25,.2),orange=mat(0xf08d55,.35,.1);
-const sph=(x,y,z,r,c=blue)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),c);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
-if(type==='brain'){sph(-.45,.7,0,.62,white);sph(.35,.7,0,.62,white);for(let i=0;i<18;i++){const a=i*2.4;sph(Math.cos(a)*.62,.7+Math.sin(a*1.7)*.42,Math.sin(a)*.55,.07,gold)}}
-else if(type==='globe'){const m=new THREE.Mesh(new THREE.SphereGeometry(.95,28,20),blue);g.add(m);for(let i=0;i<5;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.96,.018,5,60),gold);t.rotation.set(Math.PI/2,0,i*.38);g.add(t)}}
-else if(type==='eye'){sph(0,.7,0,.9,white);sph(0,.7,.73,.43,blue);sph(0,.7,1.02,.2,dark)}
-else if(type==='engine'||type==='wrench'){box(g,0,.7,0,1.3,1.1,1.1,dark);for(let i=0;i<4;i++){cyl(g,-.45+i*.3,1.45,0,.12,.12,.9,orange,12)}}
-else if(type==='car'||type==='race'||type==='dashboard'){box(g,0,.5,0,2.2,.65,1.2,orange);const roof=box(g,0,1.02,-.05,1.1,.48,1,blue);for(const x of [-.7,.7])for(const z of [-.57,.57]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.17,20),dark);w.rotation.x=Math.PI/2;w.position.set(x,.28,z);g.add(w)}}
-else if(type==='robot'||type==='controller'||type==='arcade'){box(g,0,.7,0,.8,1.25,.55,blue);sph(0,1.55,0,.42,white);for(const x of [-.62,.62]){cyl(g,x,.6,0,.12,.12,.85,gold,12)}}
-else if(type==='camera'){box(g,0,.65,0,1.5,.9,.8,dark);cyl(g,0,.68,.5,.42,.42,.28,blue,24);cyl(g,0,.68,.67,.23,.23,.08,gold,24)}
-else if(type==='atom'||type==='cell'||type==='flower'){sph(0,.7,0,.3,gold);for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.85,.035,8,40),blue);t.rotation.set(i*.9,i*1.1,0);g.add(t)}}
-else if(type==='house'){const base=box(g,0,.65,0,1.6,1.3,1.4,white);const roof=new THREE.Mesh(new THREE.ConeGeometry(1.25,.9,4),orange);roof.rotation.y=Math.PI/4;roof.position.y=1.75;g.add(roof);box(g,0,.45,.72,.4,.75,.05,dark)}
-else if(type==='film'||type==='mic'){box(g,0,.8,0,1.1,.9,.25,dark);for(let x=-.55;x<=.55;x+=.18)for(let y=.5;y<=1.1;y+=.2){const q=new THREE.Mesh(new THREE.CircleGeometry(.045,8),gold);q.position.set(x,y,.14);g.add(q)}}
-else if(type==='cat'){sph(-.25,.6,0,.42,orange);sph(.25,.6,0,.42,orange);sph(0,1,0,.48,orange);for(const x of [-.3,.3]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,4),orange);ear.position.set(x,1.43,0);g.add(ear)}}
-else if(type==='phone'||type==='desktop'||type==='scan'||type==='ai'||type==='box'||type==='book'||type==='heart'||type==='chart'){const m=box(g,0,.8,0,.95,1.55,.22,dark);const screen=box(g,0,.84,.13,.79,1.2,.025,type==='heart'?0xef8490:blue);if(type==='ai'){for(let i=0;i<6;i++)sph((Math.random()-.5)*1,.8+Math.random(),.35,.08,gold)}}
-else if(type==='sword'){const blade=box(g,0,1,0,.18,1.7,.16,white);blade.rotation.z=.2;box(g,0,.25,0,.75,.13,.25,gold)}
-else {sph(0,.7,0,.72,blue);for(let i=0;i<4;i++){const b=box(g,Math.cos(i*1.57)*.7,.7,Math.sin(i*1.57)*.7,.35,.35,.35,gold);b.rotation.y=i}}
-const base=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.55,.22,32),mat(0x273641));base.position.y=.12;base.receiveShadow=true;g.add(base);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
+
+const sections = [
+  {id:'about',label:'ABOUT ME',x:-42,z:-34,asset:'brain'},
+  {id:'expertise',label:'EXPERTISE',x:0,z:-53,asset:'camera'},
+  {id:'courses',label:'COURSES & CERTIFICATIONS',x:42,z:-34,asset:'atom'},
+  {id:'portfolio',label:'PORTFOLIO',x:-47,z:28,asset:'camera'},
+  {id:'projects',label:'WEBSITES & PROJECTS',x:0,z:48,asset:'controller'},
+  {id:'books',label:'MY BOOKS',x:47,z:28,asset:'book'},
+  {id:'contact',label:'CONTACT',x:0,z:80,asset:'mic'}
+];
+
+const ASSETS = {
+  car:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb',
+  brain:'https://cdn.mint.gg/owned-artifacts/3d9baedfa0048146c5822d10afe9e1b92935e15fc7d230970c889ad32eab848c',
+  eye:'https://cdn.mint.gg/owned-artifacts/b73fb12ed8b3bcd9817ca430bfd30ef80fc65a09293ab2f33a143c9448b9a98e',
+  camera:'https://cdn.mint.gg/owned-artifacts/45f15de2d2c7a75fcec0af6fe8ba571bacf1ff18066f5be2dd3eb19b096226e9',
+  phone:'https://cdn.mint.gg/owned-artifacts/ec7f5b6d79656671c37aaf863fd7a62217c9797d8bd777b9098d5b166f30bc88',
+  cat:'https://cdn.mint.gg/owned-artifacts/3b07f06ba460af719ca45d6c130193b6f233ff546e128d97edc210a32ddabd0e',
+  console:'https://cdn.mint.gg/owned-artifacts/f2a293a6324465dffb1c081d89b4512f48d47f6e8666d59db04ed4a45c820275',
+  controller:'https://cdn.mint.gg/owned-artifacts/fc4b4a68414be0ad8043010a1773fbcaa042e2bb271ae650c9c58ac8496d4228',
+  tree:'https://cdn.mint.gg/owned-artifacts/6a02fd713080a1a56221b765844fe32163035159d353650b1b3040e59a5c981e',
+  atom:'https://cdn.mint.gg/owned-artifacts/c3a40d2c25163225c421f5ddbb4c246fd2e92eb123ce73c53ca9164160e2bf77',
+  robot:'https://cdn.mint.gg/owned-artifacts/091afbc560cd147177475ecb1af74c926c888c2cef8885e4638ea15d9036c997',
+  mic:'https://3d-api.freegameui.net/files/models/live-handheld-mic-kit/95ab911f34d0/glb.glb?dl=1'
+};
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdcc9a9);
+scene.fog = new THREE.Fog(0xdcc9a9, 95, 225);
+
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.1, 650);
+const renderer = new THREE.WebGLRenderer({
+  canvas:$('#scene'),
+  antialias:true,
+  alpha:false,
+  powerPreference:'high-performance'
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+const room = new RoomEnvironment(renderer);
+scene.environment = pmrem.fromScene(room, 0.04).texture;
+room.dispose();
+pmrem.dispose();
+
+scene.add(new THREE.HemisphereLight(0xfff7e7, 0x65745c, 1.7));
+const sun = new THREE.DirectionalLight(0xfff0d7, 3.1);
+sun.position.set(-48,78,34);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left = -110;
+sun.shadow.camera.right = 110;
+sun.shadow.camera.top = 110;
+sun.shadow.camera.bottom = -110;
+sun.shadow.bias = -0.00025;
+scene.add(sun);
+
+const materials = {
+  grass:new THREE.MeshStandardMaterial({color:0x79986c,roughness:1}),
+  grassLight:new THREE.MeshStandardMaterial({color:0x9aaf7b,roughness:1}),
+  earth:new THREE.MeshStandardMaterial({color:0xd6b88d,roughness:1}),
+  asphalt:new THREE.MeshStandardMaterial({color:0x394640,roughness:0.93}),
+  concrete:new THREE.MeshStandardMaterial({color:0xd8ccb2,roughness:0.88}),
+  cream:new THREE.MeshStandardMaterial({color:0xf1e5c9,roughness:0.7}),
+  dark:new THREE.MeshStandardMaterial({color:0x263932,roughness:0.45,metalness:0.25}),
+  brass:new THREE.MeshStandardMaterial({color:0xc59a5d,metalness:0.68,roughness:0.27}),
+  glass:new THREE.MeshPhysicalMaterial({color:0xa8c9bf,metalness:0.08,roughness:0.13,transmission:0.18,transparent:true,opacity:0.82,clearcoat:1}),
+  coral:new THREE.MeshStandardMaterial({color:0xc87557,roughness:0.45}),
+  green:new THREE.MeshStandardMaterial({color:0x536f55,roughness:0.8})
+};
+
+function createGroundTexture(){
+  const c=document.createElement('canvas');c.width=512;c.height=512;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#d8c29d';ctx.fillRect(0,0,512,512);
+  for(let i=0;i<16000;i++){
+    const x=Math.random()*512,y=Math.random()*512,a=.025+Math.random()*.055;
+    ctx.fillStyle='rgba(105,91,67,'+a+')';ctx.fillRect(x,y,1+Math.random()*2,1+Math.random()*2);
+  }
+  for(let i=0;i<85;i++){
+    const x=Math.random()*512,y=Math.random()*512,r=12+Math.random()*52;
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,'rgba(247,231,192,.16)');g.addColorStop(1,'rgba(247,231,192,0)');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(18,18);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  return tex;
+}
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshStandardMaterial({map:createGroundTexture(),roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.3;ground.receiveShadow=true;scene.add(ground);
+
+function addHillRing(){
+  const colors=[0x9fae7f,0xaebe8e,0x8da178,0xc9b58f];
+  for(let i=0;i<52;i++){
+    const a=i/52*Math.PI*2;
+    const r=108+Math.random()*15;
+    const h=11+Math.random()*20;
+    const g=new THREE.Mesh(new THREE.DodecahedronGeometry(1,2),new THREE.MeshStandardMaterial({color:colors[i%colors.length],roughness:1}));
+    g.position.set(Math.cos(a)*r,h*.25,Math.sin(a)*r);
+    g.scale.set(10+Math.random()*15,h,9+Math.random()*15);
+    g.rotation.set(Math.random()*.2,Math.random()*Math.PI,Math.random()*.15);
+    g.castShadow=true;g.receiveShadow=true;scene.add(g);
+  }
+}
+addHillRing();
+
+function makeRoad(points,width=7){
+  const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(p[0],0,p[1])),false,'catmullrom',.16);
+  const segments=180,verts=[],uv=[],indices=[];
+  for(let i=0;i<=segments;i++){
+    const t=i/segments,p=curve.getPointAt(t),tan=curve.getTangentAt(t);
+    const n=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+    const l=p.clone().addScaledVector(n,width/2),r=p.clone().addScaledVector(n,-width/2);
+    verts.push(l.x,.025,l.z,r.x,.025,r.z);
+    uv.push(t*18,0,t*18,1);
+    if(i<segments){const k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(indices);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,materials.asphalt);mesh.receiveShadow=true;scene.add(mesh);
+  const edgeMat=new THREE.MeshStandardMaterial({color:0xf0d9af,roughness:.85});
+  const leftPts=[],rightPts=[];
+  for(let i=0;i<=segments;i+=4){
+    const t=i/segments,p=curve.getPointAt(t),tan=curve.getTangentAt(t),n=new THREE.Vector3(-tan.z,0,tan.x).normalize();
+    leftPts.push(p.clone().addScaledVector(n,width/2-.12).setY(.055));
+    rightPts.push(p.clone().addScaledVector(n,-width/2+.12).setY(.055));
+  }
+  const edge1=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(leftPts),segments/4,.055,5,false),edgeMat);
+  const edge2=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rightPts),segments/4,.055,5,false),edgeMat);
+  scene.add(edge1,edge2);
+  const dashMat=new THREE.MeshStandardMaterial({color:0xf2e5c8,emissive:0x403b2f,emissiveIntensity:.1});
+  for(let i=0;i<segments;i+=10){
+    const p=curve.getPointAt(i/segments),tan=curve.getTangentAt(i/segments);
+    const dash=new THREE.Mesh(new THREE.BoxGeometry(.11,.025,1.2),dashMat);
+    dash.position.set(p.x,.06,p.z);dash.rotation.y=Math.atan2(tan.x,tan.z);scene.add(dash);
+  }
+}
+
+makeRoad([[-2,103],[-4,72],[0,44],[1,12],[0,-18],[1,-55],[0,-84]],8);
+makeRoad([[-67,-1],[-42,0],[-18,1],[0,0],[26,0],[50,1],[68,1]],7.5);
+makeRoad([[-78,-18],[-53,-33],[-27,-45],[0,-53],[27,-45],[53,-33],[78,-18]],7);
+makeRoad([[-78,42],[-51,29],[-25,18],[0,16],[26,20],[52,31],[78,44]],7);
+makeRoad([[-62,-72],[-41,-60],[-19,-57],[0,-63],[20,-57],[43,-60],[62,-72]],6.5);
+makeRoad([[-62,75],[-37,62],[-17,58],[0,62],[19,58],[39,62],[62,75]],7);
+
+function addPathIsland(x,z,r,color=0x82966d){
+  const pad=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.05,.28,48),new THREE.MeshStandardMaterial({color,roughness:1}));
+  pad.position.set(x,-.08,z);pad.receiveShadow=true;pad.castShadow=true;scene.add(pad);
+  const edge=new THREE.Mesh(new THREE.TorusGeometry(r-.12,.11,7,64),materials.cream);
+  edge.rotation.x=Math.PI/2;edge.position.set(x,.065,z);scene.add(edge);
+}
+for(let x=-75;x<=75;x+=25){
+  for(let z=-75;z<=90;z+=28){
+    if(Math.abs(x)<18&&Math.abs(z)<20)continue;
+    addPathIsland(x,z,4.6,Math.random()>.5?0x859b71:0x9aaa7e);
+  }
+}
+
+function makeSprite(text,sub='',wide=600){
+  const c=document.createElement('canvas');c.width=wide;c.height=128;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='rgba(34,52,43,.94)';ctx.fillRect(0,0,wide,128);
+  ctx.fillStyle='#e8d7b5';ctx.fillRect(0,0,8,128);
+  ctx.fillStyle='#e5efbe';ctx.font='bold 27px Manrope, sans-serif';ctx.textAlign='left';
+  ctx.fillText(String(text).toUpperCase(),30,54,wide-54);
+  ctx.fillStyle='#c4c6a7';ctx.font='15px "DM Mono", monospace';ctx.fillText(String(sub).toUpperCase(),30,91,wide-54);
+  const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
+  const material=new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false});
+  const sprite=new THREE.Sprite(material);sprite.scale.set(wide/82,2.1,1);return sprite;
+}
+function addRing(x,z,r,color=0xd9ed91,y=.18){
+  const mesh=new THREE.Mesh(new THREE.TorusGeometry(r,.075,8,64),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.2,metalness:.35,roughness:.4}));
+  mesh.rotation.x=Math.PI/2;mesh.position.set(x,y,z);scene.add(mesh);return mesh;
+}
+function addLamp(x,z){
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.07,.12,3.6,12),materials.dark);post.position.y=1.8;post.castShadow=true;g.add(post);
+  const arm=new THREE.Mesh(new THREE.TorusGeometry(.52,.065,8,18,Math.PI),materials.brass);arm.rotation.z=Math.PI;arm.position.set(0,3.45,0);g.add(arm);
+  const shade=new THREE.Mesh(new THREE.CylinderGeometry(.38,.24,.22,18),materials.brass);shade.position.set(0,3.5,-.43);g.add(shade);
+  const bulb=new THREE.PointLight(0xffd995,.7,12);bulb.position.set(0,3.22,-.43);g.add(bulb);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),new THREE.MeshBasicMaterial({color:0xffe3a8}));glow.position.copy(bulb.position);g.add(glow);
+}
+for(let z=-65;z<=80;z+=26){addLamp(-9,z);addLamp(9,z)}
+for(let x=-58;x<=58;x+=29){addLamp(x,-10);addLamp(x,38)}
+
+const loader=new GLTFLoader();
+const templates={};
+const loadProgress={};
+let carRig=null,carBody=null,carWheels=[],frontWheels=[],treeTemplate=null;
+const modelRoots=[];
 const projectObjects=[];
-projects.forEach((p,i)=>{const angle=(i%9)/9*Math.PI*2;const ring=Math.floor(i/9);const x=Math.cos(angle)*(22+ring*15)+(ring%2?8:-8);const z=Math.sin(angle)*(22+ring*15)+(ring%2?-12:10);const group=projectModel(p[4]);group.position.set(x,0,z);group.scale.setScalar(1.15);group.userData.project=i;scene.add(group);const label=makeLabel(p[0].split(' — ')[0].slice(0,25));label.scale.set(6.2,1.15,1);label.position.set(x,3.7,z);scene.add(label);projectObjects.push(group)});
-const car=new THREE.Group();scene.add(car);car.position.set(0,.15,7);
-function buildFallbackCar(){const body=mat(0xb8d2d8,.22,.55),glass=new THREE.MeshPhysicalMaterial({color:0x172e3b,metalness:.45,roughness:.12,clearcoat:1}),rubber=mat(0x111519,.85),chrome=mat(0xc5d2d0,.22,.8),lamp=new THREE.MeshStandardMaterial({color:0xf7f2d8,emissive:0xffedb0,emissiveIntensity:2});
-const shell=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.25),body);shell.position.y=.78;shell.castShadow=true;car.add(shell);
-const hood=new THREE.Mesh(new THREE.BoxGeometry(1.92,.22,1.05),body);hood.position.set(0,1.03,-1.5);car.add(hood);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.68,1.95),glass);cabin.position.set(0,1.35,.05);cabin.castShadow=true;car.add(cabin);
-const roof=new THREE.Mesh(new THREE.BoxGeometry(1.62,.12,1.65),body);roof.position.set(0,1.72,.02);car.add(roof);
-const bumper=box(car,0,.55,-2.16,2.05,.18,.16,0x25323a);box(car,0,.55,2.16,2.05,.18,.16,0x25323a);
-for(const z of [-1.85,1.65])for(const x of [-1,1]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.28,32),rubber);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.48,z);wheel.castShadow=true;car.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.3,24),chrome);hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);car.add(hub)}
-for(const x of [-.68,.68]){const h=new THREE.Mesh(new THREE.BoxGeometry(.42,.2,.06),lamp);h.position.set(x,.86,-2.15);car.add(h)}
-box(car,0,.75,-2.25,1.25,.16,.06,0x19252c);const stripe=box(car,0,1.1,-1.5,.09,.015,1.1,0xd8ff67);return car}
-const fallback=buildFallbackCar();fallback.visible=true;
-let carModel=null;
-const loader=new GLTFLoader();loader.load('https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb',g=>{carModel=g.scene;const b=new THREE.Box3().setFromObject(carModel);const size=b.getSize(new THREE.Vector3());const scale=4.4/Math.max(size.x,size.y,size.z);carModel.scale.setScalar(scale);const center=b.getCenter(new THREE.Vector3());carModel.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);carModel.rotation.y=Math.PI;carModel.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});car.add(carModel);fallback.visible=false;$('#load-status').textContent='VEHICLE MODEL LOADED'},undefined,()=>{$('#load-status').textContent='WORLD READY'});
-const keys={};let started=false,speed=0,steer=0,heading=0,vertical=0,jumping=false,selected=null,discovered=new Set();const clock=new THREE.Clock();const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-function notify(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(notify.t);notify.t=setTimeout(()=>el.classList.remove('show'),2200)}
-function showProject(i){const p=projects[i];if(!p)return;selected=i;discovered.add(i);$('#project-tag').textContent=p[1];$('#project-title').textContent=p[0];$('#project-description').textContent=p[2];$('#project-link').href=p[3];$('#project-card').classList.add('open');$('#project-number').textContent=String(i+1).padStart(2,'0');$('#discovered-count').textContent=String(discovered.size).padStart(2,'0')+' / 34';notify('PROJECT DISCOVERED')}
-function closeProject(){$('#project-card').classList.remove('open');selected=null}
-function contentFor(id){const wrap=(eyebrow,title,body)=>'<div class="eyebrow">'+eyebrow+'</div><h2>'+title+'</h2>'+body;
-if(id==='about')return wrap('01 / THE ARTIST','AMIR SAEID<br>DEHGHAN','<p>Amir Saeid Dehghan is a Multimedia Artist born in Tehran in 1998. He studied Directing at Islamic Azad University, developing his creative practice across visual storytelling, digital art, graphic design, cinematography, animation, VFX and interactive experiences.</p><p>His work explores the intersection of art and technology, transforming ideas into cinematic visual experiences and imaginative digital worlds.</p><div class="socials">'+links.map(x=>'<a href="'+x[1]+'" target="_blank" rel="noopener">'+x[0]+' ↗</a>').join('')+'</div>');
-if(id==='expertise')return wrap('02 / CRAFT','EXPERTISE','<div class="modal-grid">'+[['Art Direction','Creative concepts, visual identities and cinematic worlds.'],['Motion & VFX','Animation, visual effects and dynamic imagery.'],['Digital & UI','Interactive interfaces and digital experiences.']].map(x=>'<div class="info-card"><small>CREATIVE PRACTICE</small><h3>'+x[0]+'</h3><p>'+x[1]+'</p></div>').join('')+'</div>');
-if(id==='courses')return wrap('03 / LEARNING','COURSES & CERTIFICATIONS','<div class="modal-grid">'+courses.map((x,i)=>'<div class="info-card"><small>'+String(i+1).padStart(2,'0')+' / CERTIFICATION</small><h3>'+x[0]+'</h3><p>'+x[1]+'</p></div>').join('')+'</div>');
-if(id==='portfolio')return wrap('04 / SELECTED WORK','PORTFOLIO','<div class="modal-grid">'+[['Visual Design','Creative Worlds'],['Motion / VFX','Cinematic Motion'],['Technology','Digital Futures'],['Interactive','Creative Universe']].map(x=>'<div class="info-card"><small>'+x[0]+'</small><h3>'+x[1]+'</h3><p>Visual storytelling and creative exploration.</p></div>').join('')+'</div>');
-if(id==='projects')return wrap('05 / DIGITAL WORLDS','MY WEBSITES & PROJECTS','<p>Every project is a destination in this world. Select any project marker or open it directly below.</p><div class="modal-grid">'+projects.map((p,i)=>'<a class="info-card" href="'+p[3]+'" target="_blank" rel="noopener"><small>'+String(i+1).padStart(2,'0')+' / '+p[1]+'</small><h3>'+p[0]+'</h3><p>'+p[2]+'</p></a>').join('')+'</div>');
-if(id==='books')return wrap('06 / PUBLICATION','MY BOOKS','<div class="info-card"><small>BOOK PROJECT · IN DEVELOPMENT</small><h3>Multimedia</h3><p>A book by Amir Saeid Dehghan exploring multimedia art, visual storytelling, creativity and the intersection of art and technology.</p><a href="https://saaeiddev.github.io/Multimedia-Article/index.html" target="_blank" rel="noopener">EXPLORE MULTIMEDIA ↗</a></div>');
-return wrap('07 / GET IN TOUCH','LET’S CREATE<br>SOMETHING EXTRAORDINARY.','<p>For creative direction, multimedia projects, visual design and collaborations.</p><p><a href="mailto:hello@amirsaeiddehghan.ir">hello@amirsaeiddehghan.ir ↗</a></p><div class="socials">'+links.map(x=>'<a href="'+x[1]+'" target="_blank" rel="noopener">'+x[0]+' ↗</a>').join('')+'</div>');
+const sectionObjects=[];
+const clock=new THREE.Clock();
+const keys={};
+let started=false,worldReady=false,velocity=0,heading=0,steer=0,carBob=0,cameraOrbit=0,cameraPitch=.36;
+let selectedProject=null;
+const discovered=new Set();
+let pointerDown=null;
+let dragActive=false;
+let lastPointerMove=0;
+let engineAudio=null;
+let soundEnabled=false;
+
+function updateLoading(percent,status){
+  $('#load-progress').style.width=clamp(percent,0,100)+'%';
+  if(status)$('#load-status').textContent=status;
 }
-function openSection(id){$('#modal-content').innerHTML=contentFor(id);$('#modal-backdrop').classList.add('open');$('#side-menu').classList.remove('open');$('#map-panel').classList.remove('open');}
-function nearestProject(){let best=-1,dist=1e9;projects.forEach((p,i)=>{const o=projectObjects[i];const d=car.position.distanceTo(o.position);if(d<dist){dist=d;best=i}});if(dist<8)showProject(best);else notify('GET CLOSER TO A PROJECT MARKER')}
-function activate(){let best=null,dist=1e9;for(const s of sections){const d=Math.hypot(car.position.x-s.x,car.position.z-s.z);if(d<dist){dist=d;best=s}}if(best&&dist<10)openSection(best.id);else nearestProject()}
-function goto(x,z){const dx=x-car.position.x,dz=z-car.position.z;heading=Math.atan2(-dx,-dz);speed=0;notify('DESTINATION SET')}
-$('#map-list').innerHTML=sections.map(s=>'<button class="map-row" data-dest="'+s.id+'">'+s.label+' <span>↗</span></button>').join('');
-$('#map-list').addEventListener('click',e=>{const b=e.target.closest('[data-dest]');if(!b)return;const s=sections.find(x=>x.id===b.dataset.dest);if(s)goto(s.x,s.z);$('#map-panel').classList.remove('open')});
-$('#start-drive').addEventListener('click',()=>{started=true;$('#intro').classList.add('hidden');$('#hud').classList.add('visible');$('#controls-hint').classList.add('visible');$('#mobile-controls').classList.add('visible');notify('YOU ARE IN CONTROL — EXPLORE THE WORLD')});
-$('#brand-home').addEventListener('click',e=>{e.preventDefault();car.position.set(0,.15,7);heading=0;speed=0;started=false;$('#intro').classList.remove('hidden');$('#hud').classList.remove('visible');$('#controls-hint').classList.remove('visible');$('#mobile-controls').classList.remove('visible');closeProject();$('#modal-backdrop').classList.remove('open')});
-$('#menu-toggle').onclick=()=>$('#side-menu').classList.add('open');$('#close-menu').onclick=()=>$('#side-menu').classList.remove('open');
-$('#side-menu').addEventListener('click',e=>{const b=e.target.closest('[data-section]');if(b)openSection(b.dataset.section)});
-$('#map-toggle').onclick=()=>$('#map-panel').classList.toggle('open');$('#sound-toggle').onclick=()=>{const on=$('#sound-state').textContent==='OFF';$('#sound-state').textContent=on?'ON':'OFF';notify(on?'SOUND ENABLED':'SOUND MUTED')};
-$('#modal-close').onclick=()=>$('#modal-backdrop').classList.remove('open');$('#modal-backdrop').addEventListener('click',e=>{if(e.target.id==='modal-backdrop')$('#modal-backdrop').classList.remove('open')});$('#project-close').onclick=closeProject;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('open'));
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key==='Enter'&&started)activate();if(e.key.toLowerCase()==='m')$('#map-panel').classList.toggle('open');if(e.key==='Escape'){closeProject();$('#modal-backdrop').classList.remove('open');$('#side-menu').classList.remove('open');$('#map-panel').classList.remove('open')}});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-document.querySelectorAll('.mobile-controls button').forEach(b=>{const k=b.dataset.key.toLowerCase();b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
-$('#scene').addEventListener('pointerdown',e=>{if(!started)return;pointer.x=(e.clientX/innerWidth)*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(projectObjects,true);if(hits.length){let o=hits[0].object;while(o&&!Number.isInteger(o.userData.project))o=o.parent;if(o)showProject(o.userData.project)}});
-function update(dt){if(!started)return;const forward=keys.w||keys.arrowup,back=keys.s||keys.arrowdown,left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright,boost=keys.shift;
-const target=forward? (boost?24:13):back?-8:0;speed=THREE.MathUtils.damp(speed,target,forward||back?2.2:1.6,dt);steer=THREE.MathUtils.damp(steer,(left?1:0)-(right?1:0),5,dt);if(Math.abs(speed)>.15)heading+=steer*dt*(.8+Math.abs(speed)*.055)*Math.sign(speed);
-car.rotation.y=heading;car.position.x+=-Math.sin(heading)*speed*dt;car.position.z+=-Math.cos(heading)*speed*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-112,112);car.position.z=THREE.MathUtils.clamp(car.position.z,-112,112);
-if(keys[' ']&&!jumping){jumping=true;vertical=7}if(jumping){car.position.y+=vertical*dt;vertical-=18*dt;if(car.position.y<=.15){car.position.y=.15;jumping=false;vertical=0}}
-$('#speed-value').textContent=String(Math.round(Math.abs(speed)*7)).padStart(3,'0');
+function normalizeModel(root,targetHeight,options={}){
+  root.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(root);
+  const size=box.getSize(new THREE.Vector3());
+  const center=box.getCenter(new THREE.Vector3());
+  const maxDim=Math.max(size.x,size.y,size.z)||1;
+  const scale=(targetHeight||2.4)/maxDim;
+  root.scale.setScalar(scale);
+  root.position.set(-center.x*scale,-box.min.y*scale-options.lift||0,-center.z*scale);
+  root.updateMatrixWorld(true);
+  root.traverse(o=>{
+    if(o.isMesh){
+      o.castShadow=true;o.receiveShadow=true;
+      if(o.material){o.material.side=THREE.FrontSide;if(o.material.map)o.material.map.anisotropy=8}
+    }
+  });
+  return root;
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);const target=new THREE.Vector3(car.position.x,car.position.y+1.1,car.position.z);const behind=new THREE.Vector3(Math.sin(heading)*10,6.3,Math.cos(heading)*10);camera.position.lerp(target.clone().add(behind),1-Math.pow(.001,dt));camera.lookAt(target.clone().add(new THREE.Vector3(0,.5,0)));for(const p of projectObjects){p.rotation.y+=dt*.15}renderer.render(scene,camera)}
-animate();
-function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))}addEventListener('resize',resize);
-$('#load-progress').style.width='100%';setTimeout(()=>$('#loading').classList.add('done'),900);
+function loadAsset(key){
+  if(templates[key])return Promise.resolve(templates[key]);
+  return loader.loadAsync(ASSETS[key]).then(gltf=>{
+    templates[key]=gltf.scene;
+    templates[key].userData.animations=gltf.animations||[];
+    return templates[key];
+  }).catch(error=>{
+    console.warn('3D asset failed:',key,error);
+    return null;
+  });
+}
+
+function createFallbackCar(){
+  const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.3),new THREE.MeshPhysicalMaterial({color:0x9eb9b8,metalness:.65,roughness:.24,clearcoat:1}));
+  body.position.y=.82;body.castShadow=true;g.add(body);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.6,.68,1.8),new THREE.MeshPhysicalMaterial({color:0x243c43,metalness:.45,roughness:.12,clearcoat:1}));
+  cabin.position.set(0,1.35,.15);g.add(cabin);
+  const trim=new THREE.Mesh(new THREE.BoxGeometry(1.95,.12,.18),materials.brass);trim.position.set(0,.56,2.18);g.add(trim);
+  for(const x of [-1,1])for(const z of [-1.5,1.55]){
+    const tire=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.27,32),new THREE.MeshStandardMaterial({color:0x141918,roughness:.95}));
+    tire.rotation.z=Math.PI/2;tire.position.set(x,.46,z);tire.castShadow=true;g.add(tire);
+    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.23,.23,.29,24),materials.brass);rim.rotation.z=Math.PI/2;rim.position.copy(tire.position);g.add(rim);
+  }
+  return g;
+}
+
+function buildCar(root){
+  carRig=new THREE.Group();carRig.position.set(0,.15,-7);scene.add(carRig);
+  const model=root?root.clone(true):createFallbackCar();
+  if(root){
+    model.rotation.x=-Math.PI/2;
+    model.updateMatrixWorld(true);
+    const box=new THREE.Box3().setFromObject(model);
+    const size=box.getSize(new THREE.Vector3());
+    const targetLength=4.9;
+    const scale=targetLength/Math.max(size.x,size.z);
+    model.scale.setScalar(scale);
+    model.position.set(-box.getCenter(new THREE.Vector3()).x*scale,-box.min.y*scale,-box.getCenter(new THREE.Vector3()).z*scale);
+    model.updateMatrixWorld(true);
+    model.traverse(o=>{
+      if(o.isMesh){o.castShadow=true;o.receiveShadow=true}
+      if(o.name&&/^Wheel(Front|Rear)/.test(o.name)){
+        if(o.name.includes('Front'))frontWheels.push(o);
+        carWheels.push({node:o,base:o.rotation.clone()});
+      }
+    });
+    if(model.children.length===0)console.warn('Car model has no child meshes');
+  }
+  carBody=model;
+  carRig.add(model);
+  const head1=new THREE.SpotLight(0xfff0c7,3,24,.35,.7,1.5);
+  head1.position.set(-.62,.85,2.3);head1.target.position.set(-.62,.45,13);carRig.add(head1,head1.target);
+  const head2=head1.clone();head2.position.x=.62;head2.target.position.x=.62;carRig.add(head2,head2.target);
+  const tail=new THREE.PointLight(0xf07855,.25,4);tail.position.set(0,.75,-2.2);carRig.add(tail);
+}
+
+function makeHub(section){
+  const g=new THREE.Group();g.position.set(section.x,0,section.z);scene.add(g);sectionObjects.push(g);
+  const pad=new THREE.Mesh(new THREE.CylinderGeometry(7.3,7.7,.55,48),materials.concrete);pad.position.y=.1;pad.receiveShadow=true;pad.castShadow=true;g.add(pad);
+  const under=new THREE.Mesh(new THREE.CylinderGeometry(6.95,6.95,.12,48),materials.brass);under.position.y=.43;g.add(under);
+  const floor=new THREE.Mesh(new THREE.CylinderGeometry(6.7,6.7,.1,48),materials.cream);floor.position.y=.51;g.add(floor);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(6.55,.11,8,64),new THREE.MeshStandardMaterial({color:0x8eab70,emissive:0x5d7046,emissiveIntensity:.22}));ring.rotation.x=Math.PI/2;ring.position.y=.58;g.add(ring);
+  const pylons=[];
+  for(const x of [-4.8,4.8]){
+    const p=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,4.8,16),materials.dark);p.position.set(x,2.9,-1.4);p.castShadow=true;g.add(p);pylons.push(p);
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(.22,14,12),materials.brass);cap.position.set(x,5.35,-1.4);g.add(cap);
+  }
+  const archCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-4.8,5.1,-1.4),new THREE.Vector3(-4.2,6.4,-1.4),new THREE.Vector3(0,7,-1.4),new THREE.Vector3(4.2,6.4,-1.4),new THREE.Vector3(4.8,5.1,-1.4)
+  ]);
+  const arch=new THREE.Mesh(new THREE.TubeGeometry(archCurve,50,.19,12,false),materials.brass);arch.castShadow=true;g.add(arch);
+  const label=makeSprite(section.label,'DISCOVER THIS DESTINATION',620);label.position.set(0,8.4,-1.4);label.scale.set(11,2.25,1);g.add(label);
+  const beam=new THREE.Mesh(new THREE.BoxGeometry(7.8,.12,.14),materials.coral);beam.position.set(0,5.1,-1.4);g.add(beam);
+  const smallRing=addRing(section.x,section.z,4.7,0xe4efb2,.68);
+  const gl=new THREE.PointLight(0xe8e4b6,1.0,16);gl.position.set(section.x,5,section.z);scene.add(gl);
+  const step=new THREE.Mesh(new THREE.CylinderGeometry(2.9,3.25,.38,32),materials.dark);step.position.set(0,.72,2.1);step.castShadow=true;g.add(step);
+  const stepTop=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,.12,32),materials.brass);stepTop.position.set(0,.98,2.1);g.add(stepTop);
+  const target=new THREE.Group();target.position.set(0,1.1,2.1);g.add(target);target.userData.section=section;
+  g.userData.section=section;
+  return g;
+}
+
+function createPlinth(group,index){
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.8,2.05,.35,40),materials.concrete);
+  base.position.y=.18;base.castShadow=true;base.receiveShadow=true;group.add(base);
+  const foot=new THREE.Mesh(new THREE.CylinderGeometry(1.55,1.78,.13,40),materials.dark);foot.position.y=.42;group.add(foot);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(1.53,1.53,.08,40),materials.cream);top.position.y=.51;group.add(top);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.58,.055,8,56),new THREE.MeshStandardMaterial({color:0xd9eaa4,emissive:0x7d955c,emissiveIntensity:.25}));
+  ring.rotation.x=Math.PI/2;ring.position.y=.57;group.add(ring);
+  const label=makeSprite(projects[index].name,projects[index].category,640);
+  label.scale.set(9.1,1.85,1);label.position.set(0,4.2,0);group.add(label);
+}
+function fitClone(template,targetSize){
+  if(!template)return null;
+  const root=template.clone(true);
+  const box=new THREE.Box3().setFromObject(root);
+  const size=box.getSize(new THREE.Vector3());
+  const center=box.getCenter(new THREE.Vector3());
+  const scale=targetSize/Math.max(size.x,size.y,size.z,0.001);
+  root.scale.setScalar(scale);
+  root.position.set(-center.x*scale,-box.min.y*scale,-center.z*scale);
+  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  return root;
+}
+function projectPosition(i){
+  const cols=7,rows=Math.ceil(projects.length/cols),col=i%cols,row=Math.floor(i/cols);
+  const x=(col-3)*19.2 + (row%2?8:0);
+  const z=-2+row*15.8;
+  return [x,z];
+}
+function createProjectObject(index){
+  const p=projects[index],pos=projectPosition(index);
+  const g=new THREE.Group();g.position.set(pos[0],0,pos[1]);g.userData.project=index;
+  scene.add(g);createPlinth(g,index);
+  const holder=new THREE.Group();holder.position.y=.57;g.add(holder);
+  const template=templates[p.asset];
+  if(template){
+    const model=fitClone(template,2.55);
+    model.position.y+=.08;
+    holder.add(model);
+    modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
+  }else{
+    const marker=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,2),materials.coral);marker.position.y=1.2;marker.castShadow=true;holder.add(marker);
+  }
+  const glow=new THREE.PointLight(0xd9edb1,.34,6);glow.position.set(0,2.1,0);g.add(glow);
+  projectObjects.push(g);
+}
+function placeProjects(){
+  projects.forEach((p,i)=>createProjectObject(i));
+}
+function addTrees(){
+  if(!templates.tree)return;
+  const spots=[
+    [-70,-55],[-56,-26],[-72,12],[-65,57],[-41,88],[-17,94],[19,98],[44,88],[67,56],[72,14],[61,-28],[68,-57],
+    [-38,-74],[38,-74],[-83,33],[83,34],[-87,-31],[88,-35],[-25,76],[26,76]
+  ];
+  spots.forEach((p,i)=>{
+    const t=templates.tree.clone(true);
+    const box=new THREE.Box3().setFromObject(t),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
+    const scale=(4.3+(i%4)*.35)/max;t.scale.setScalar(scale);
+    t.position.set(p[0],-.05,p[1]);
+    t.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+    scene.add(t);
+  });
+}
+function addGrassAndFlowers(){
+  const bladeGeo=new THREE.ConeGeometry(.095,.8,5);
+  const grassMats=[0x617f59,0x789268,0x9cae7b,0x4c7252].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+  const flowers=[0xdba59b,0xe7d39c,0xe9e7d0,0xb6c7a2].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}));
+  for(let patch=0;patch<55;patch++){
+    const x=(Math.random()-.5)*178,z=(Math.random()-.5)*175;
+    if(Math.abs(x)<15&&Math.abs(z)<18)continue;
+    if(Math.abs(x)<53&&Math.abs(z)<58&&Math.random()<.7)continue;
+    const count=12+Math.floor(Math.random()*18);
+    for(let i=0;i<count;i++){
+      const a=Math.random()*Math.PI*2,r=Math.random()*4.5;
+      const blade=new THREE.Mesh(bladeGeo,grassMats[Math.floor(Math.random()*grassMats.length)]);
+      blade.position.set(x+Math.cos(a)*r,.34,z+Math.sin(a)*r);
+      blade.rotation.z=(Math.random()-.5)*.4;blade.rotation.y=Math.random()*Math.PI;blade.scale.set(.65+Math.random()*.5,.65+Math.random()*.75,.65+Math.random()*.5);
+      scene.add(blade);
+      if(i%7===0){
+        const flower=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),flowers[Math.floor(Math.random()*flowers.length)]);
+        flower.position.set(blade.position.x,blade.position.y+.3,blade.position.z);flower.scale.set(1,.4,1);scene.add(flower);
+      }
+    }
+  }
+}
+
+function makeDisplaySign(text){
+  const g=new THREE.Group();
+  const stem=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,2.05,12),materials.dark);stem.position.y=1.05;g.add(stem);
+  const board=new THREE.Mesh(new THREE.BoxGeometry(4.4,1.18,.2),materials.dark);board.position.y=2.18;board.castShadow=true;g.add(board);
+  const plate=new THREE.Mesh(new THREE.BoxGeometry(4.22,1.02,.06),materials.cream);plate.position.set(0,2.18,.13);g.add(plate);
+  const label=makeSprite(text,'PORTFOLIO DESTINATION',440);label.position.set(0,2.2,.2);label.scale.set(4.1,1,1);g.add(label);
+  return g;
+}
+
+function addWorldArchitecture(){
+  // A central welcoming plaza with concentric stone inlays and a large monogram marker.
+  const plaza=new THREE.Mesh(new THREE.CylinderGeometry(12.8,13.8,.55,64),materials.concrete);plaza.position.set(0,-.04,0);plaza.receiveShadow=true;plaza.castShadow=true;scene.add(plaza);
+  const plazaInlay=new THREE.Mesh(new THREE.CylinderGeometry(11.7,11.7,.09,64),materials.cream);plazaInlay.position.set(0,.29,0);scene.add(plazaInlay);
+  addRing(0,0,10.8,0xb0bd88,.38);
+  const sign=makeSprite('AMIR SAEID DEHGHAN','MULTIMEDIA ARTIST · 3D PORTFOLIO',760);
+  sign.position.set(0,5.9,0);sign.scale.set(17,3.1,1);scene.add(sign);
+  const signBase=new THREE.Mesh(new THREE.CylinderGeometry(4.5,5.1,.9,36),materials.dark);signBase.position.set(0,.68,0);signBase.castShadow=true;scene.add(signBase);
+  const centralOrb=new THREE.Mesh(new THREE.SphereGeometry(1.35,36,28),new THREE.MeshPhysicalMaterial({color:0xc7d7ad,metalness:.35,roughness:.18,clearcoat:1,clearcoatRoughness:.12}));centralOrb.position.set(0,2.2,0);centralOrb.castShadow=true;scene.add(centralOrb);
+  const orbRing=new THREE.Mesh(new THREE.TorusGeometry(2.0,.045,8,80),materials.brass);orbRing.rotation.x=Math.PI/2;orbRing.position.set(0,2.2,0);scene.add(orbRing);
+  sections.forEach(makeHub);
+  for(let i=0;i<10;i++){
+    const angle=i/10*Math.PI*2,r=15.6;
+    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+Math.random()*.45,1),i%2?materials.earth:materials.grassLight);
+    rock.position.set(Math.cos(angle)*r,.2,Math.sin(angle)*r);rock.rotation.set(Math.random(),Math.random(),Math.random());rock.scale.y=.55;rock.castShadow=true;scene.add(rock);
+  }
+  // A warm glass-and-brass pavilion makes the portfolio feel like a destination, not a flat grid.
+  const pavilion=new THREE.Group();pavilion.position.set(0,0,111);scene.add(pavilion);
+  const floor=new THREE.Mesh(new THREE.CylinderGeometry(13,14,.55,48),materials.concrete);floor.position.y=.05;pavilion.add(floor);
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(9.5,10,.28,48),materials.dark);roof.position.y=7.6;pavilion.add(roof);
+  const roofTop=new THREE.Mesh(new THREE.CylinderGeometry(9,9,.12,48),materials.brass);roofTop.position.y=7.82;pavilion.add(roofTop);
+  for(let i=0;i<12;i++){
+    const a=i/12*Math.PI*2,x=Math.cos(a)*8.6,z=Math.sin(a)*8.6;
+    const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,7.4,12),materials.glass);pillar.position.set(x,3.8,z);pillar.castShadow=true;pavilion.add(pillar);
+    const bracket=new THREE.Mesh(new THREE.TorusGeometry(8.65,.07,6,64),materials.brass);bracket.rotation.x=Math.PI/2;bracket.position.y=7.36;pavilion.add(bracket);
+  }
+  const pavilionSign=makeSprite('THE CREATIVE PAVILION','A PLACE FOR IDEAS',540);pavilionSign.position.set(0,10,0);pavilionSign.scale.set(10.5,2.2,1);pavilion.add(pavilionSign);
+}
+
+function initMap(){
+  $('#map-list').innerHTML=sections.map(s=>'<button class="map-row" data-dest="'+s.id+'">'+s.label+' <span>↗</span></button>').join('');
+  $('#map-list').addEventListener('click',e=>{
+    const b=e.target.closest('[data-dest]');if(!b)return;
+    const s=sections.find(x=>x.id===b.dataset.dest);
+    if(s)driveTo(s.x,s.z);
+    $('#map-panel').classList.remove('open');
+  });
+}
+
+function showProject(index){
+  const p=projects[index];if(!p)return;
+  selectedProject=index;discovered.add(index);
+  $('#project-tag').textContent=p.category;
+  $('#project-title').textContent=p.name;
+  $('#project-description').textContent=p.description;
+  $('#project-link').href=p.url;
+  $('#project-number').textContent=String(index+1).padStart(2,'0')+' / 35';
+  $('#discovered-count').textContent=String(discovered.size).padStart(2,'0')+' / 35';
+  $('#project-card').classList.add('open');
+  notify('PROJECT DISCOVERED');
+}
+function closeProject(){selectedProject=null;$('#project-card').classList.remove('open')}
+
+function contentFor(id){
+  const wrap=(eyebrow,title,body)=>'<div class="eyebrow">'+eyebrow+'</div><h2>'+title+'</h2>'+body;
+  if(id==='about'){
+    return wrap('01 / THE ARTIST','AMIR SAEID<br>DEHGHAN',
+      '<p>Amir Saeid Dehghan is a Multimedia Artist born in Tehran in 1998. He studied Directing at Islamic Azad University, developing his creative practice across visual storytelling, digital art, graphic design, cinematography, animation, VFX and interactive experiences.</p><p>His work explores the intersection of art and technology, transforming ideas into cinematic visual experiences and imaginative digital worlds.</p><div class="socials">'+socials.map(x=>'<a href="'+x[1]+'" target="_blank" rel="noopener noreferrer">'+x[0]+' ↗</a>').join('')+'</div>');
+  }
+  if(id==='expertise'){
+    return wrap('02 / CRAFT','EXPERTISE','<div class="modal-grid">'+[
+      ['Art Direction','Creative concepts, visual identities and cinematic worlds.'],
+      ['Motion & VFX','Animation, visual effects and dynamic imagery.'],
+      ['Digital & UI','Interactive interfaces and digital experiences.']
+    ].map(x=>'<div class="info-card"><small>CREATIVE PRACTICE</small><h3>'+x[0]+'</h3><p>'+x[1]+'</p></div>').join('')+'</div>');
+  }
+  if(id==='courses'){
+    return wrap('03 / LEARNING','COURSES & CERTIFICATIONS','<div class="modal-grid">'+courses.map((x,i)=>'<div class="info-card"><small>'+String(i+1).padStart(2,'0')+' / CERTIFICATION</small><h3>'+x[0]+'</h3><p>'+x[1]+'</p></div>').join('')+'</div>');
+  }
+  if(id==='portfolio'){
+    return wrap('04 / SELECTED WORK','PORTFOLIO','<div class="modal-grid">'+[
+      ['VISUAL DESIGN','Creative Worlds','Creative concepts, visual identity and art direction.'],
+      ['MOTION / VFX','Cinematic Motion','Animation, visual effects and cinematic storytelling.'],
+      ['TECHNOLOGY','Digital Futures','Interactive technology and experimental digital forms.'],
+      ['INTERACTIVE','Creative Universe','Web-based 3D worlds, games and playful experiences.']
+    ].map(x=>'<div class="info-card"><small>'+x[0]+'</small><h3>'+x[1]+'</h3><p>'+x[2]+'</p></div>').join('')+'</div>');
+  }
+  if(id==='projects'){
+    return wrap('05 / DIGITAL WORLDS','MY WEBSITES & PROJECTS','<p>Every project is a destination in this world. Select any 3D object to inspect it, or open a project directly below.</p><div class="modal-grid">'+projects.map((p,i)=>'<a class="info-card" href="'+p.url+'" target="_blank" rel="noopener noreferrer"><small>'+String(i+1).padStart(2,'0')+' / '+p.category+'</small><h3>'+p.name+'</h3><p>'+p.description+'</p></a>').join('')+'</div>');
+  }
+  if(id==='books'){
+    return wrap('06 / PUBLICATION','MY BOOKS','<div class="info-card"><small>BOOK PROJECT · IN DEVELOPMENT</small><h3>Multimedia</h3><p>A book by Amir Saeid Dehghan exploring multimedia art, visual storytelling, creativity and the intersection of art and technology.</p><a href="https://saaeiddev.github.io/Multimedia-Article/index.html" target="_blank" rel="noopener noreferrer">EXPLORE MULTIMEDIA ↗</a></div>');
+  }
+  return wrap('07 / GET IN TOUCH','LET’S CREATE<br>SOMETHING EXTRAORDINARY.','<p>For creative direction, multimedia projects, visual design and collaborations.</p><p><a href="mailto:hello@amirsaeiddehghan.ir">hello@amirsaeiddehghan.ir ↗</a></p><div class="socials">'+socials.map(x=>'<a href="'+x[1]+'" target="_blank" rel="noopener noreferrer">'+x[0]+' ↗</a>').join('')+'</div>');
+}
+function openSection(id){
+  $('#modal-content').innerHTML=contentFor(id);
+  $('#modal-backdrop').classList.add('open');
+  $('#side-menu').classList.remove('open');
+  $('#map-panel').classList.remove('open');
+}
+function notify(message){
+  const el=$('#toast');el.textContent=message;el.classList.add('show');
+  clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.remove('show'),2200);
+}
+function nearestDestination(){
+  let best=null,distance=Infinity;
+  sections.forEach(s=>{const d=Math.hypot(carRig.position.x-s.x,carRig.position.z-s.z);if(d<distance){distance=d;best=s}});
+  return {section:best,distance};
+}
+function nearestProject(){
+  let best=-1,distance=Infinity;
+  projectObjects.forEach((o,i)=>{const d=Math.hypot(carRig.position.x-o.position.x,carRig.position.z-o.position.z);if(d<distance){distance=d;best=i}});
+  return {index:best,distance};
+}
+function activate(){
+  const s=nearestDestination();
+  const p=nearestProject();
+  if(s.distance<11&&(s.distance<p.distance+1)){openSection(s.section.id);return}
+  if(p.distance<8){showProject(p.index);return}
+  notify('DRIVE CLOSER TO A DESTINATION OR PROJECT');
+}
+function driveTo(x,z){
+  const dx=x-carRig.position.x,dz=z-carRig.position.z;
+  heading=Math.atan2(dx,dz);velocity=0;notify('DESTINATION MARKED — FOLLOW THE ROAD');
+}
+
+function createEngineAudio(){
+  if(engineAudio)return engineAudio;
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return null;
+  const ctx=new Ctx(),osc=ctx.createOscillator(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+  osc.type='sawtooth';osc.frequency.value=58;filter.type='lowpass';filter.frequency.value=230;gain.gain.value=0;
+  osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);osc.start();
+  engineAudio={ctx,osc,filter,gain};return engineAudio;
+}
+function setSound(enabled){
+  soundEnabled=enabled;$('#sound-state').textContent=enabled?'ON':'OFF';
+  const audio=createEngineAudio();
+  if(audio){
+    if(audio.ctx.state==='suspended')audio.ctx.resume();
+    audio.gain.gain.setTargetAtTime(enabled?.035:0,audio.ctx.currentTime,.12);
+  }
+}
+
+function createFallbackMarker(type){
+  const g=new THREE.Group();
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.8,.95,.22,28),materials.dark);base.position.y=.5;g.add(base);
+  const color=type==='brain'?0xe2a6a2:type==='car'?0xc87557:0x96af87;
+  const object=new THREE.Mesh(new THREE.IcosahedronGeometry(.8,2),new THREE.MeshStandardMaterial({color,roughness:.38,metalness:.18}));
+  object.position.y=1.5;object.castShadow=true;g.add(object);return g;
+}
+
+function bindUI(){
+  $('#start-drive').addEventListener('click',()=>{
+    started=true;$('#intro').classList.add('hidden');$('#hud').classList.add('visible');$('#controls-hint').classList.add('visible');$('#mobile-controls').classList.add('visible');
+    if(carRig){carRig.position.set(0,.15,-7);heading=0;velocity=0}
+    notify('YOU ARE IN CONTROL — EXPLORE THE WORLD');
+  });
+  $('#brand-home').addEventListener('click',e=>{
+    e.preventDefault();started=false;velocity=0;heading=0;
+    if(carRig)carRig.position.set(0,.15,-7);
+    $('#intro').classList.remove('hidden');$('#hud').classList.remove('visible');$('#controls-hint').classList.remove('visible');$('#mobile-controls').classList.remove('visible');
+    closeProject();$('#modal-backdrop').classList.remove('open');$('#side-menu').classList.remove('open');$('#map-panel').classList.remove('open');
+  });
+  $('#menu-toggle').onclick=()=>$('#side-menu').classList.add('open');
+  $('#close-menu').onclick=()=>$('#side-menu').classList.remove('open');
+  $('#side-menu').addEventListener('click',e=>{const b=e.target.closest('[data-section]');if(b)openSection(b.dataset.section)});
+  $('#map-toggle').onclick=()=>$('#map-panel').classList.toggle('open');
+  $('#sound-toggle').onclick=()=>setSound(!soundEnabled);
+  $('#modal-close').onclick=()=>$('#modal-backdrop').classList.remove('open');
+  $('#modal-backdrop').addEventListener('click',e=>{if(e.target.id==='modal-backdrop')$('#modal-backdrop').classList.remove('open')});
+  $('#project-close').onclick=closeProject;
+  document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$('#'+b.dataset.close).classList.remove('open'));
+
+  addEventListener('keydown',e=>{
+    const k=e.key.toLowerCase();keys[k]=true;
+    if((k==='enter'||k==='e')&&started){e.preventDefault();activate()}
+    if(k==='m')$('#map-panel').classList.toggle('open');
+    if(k==='l')setSound(!soundEnabled);
+    if(k==='escape'){closeProject();$('#modal-backdrop').classList.remove('open');$('#side-menu').classList.remove('open');$('#map-panel').classList.remove('open')}
+    if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
+  });
+  addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+  document.querySelectorAll('.mobile-controls button').forEach(b=>{
+    const k=b.dataset.key.toLowerCase();
+    b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});
+    ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));
+  });
+  $('#scene').addEventListener('pointerdown',e=>{
+    if(!started)return;
+    pointerDown={x:e.clientX,y:e.clientY,id:e.pointerId};dragActive=false;lastPointerMove=performance.now();
+    $('#scene').setPointerCapture(e.pointerId);
+  });
+  $('#scene').addEventListener('pointermove',e=>{
+    if(!pointerDown||pointerDown.id!==e.pointerId)return;
+    const dx=e.clientX-pointerDown.x,dy=e.clientY-pointerDown.y;
+    if(Math.abs(dx)+Math.abs(dy)>5)dragActive=true;
+    if(dragActive){cameraOrbit-=dx*.004;cameraPitch=clamp(cameraPitch+dy*.002,-.05,.85);pointerDown.x=e.clientX;pointerDown.y=e.clientY}
+  });
+  $('#scene').addEventListener('pointerup',e=>{
+    if(!pointerDown||pointerDown.id!==e.pointerId)return;
+    const wasDrag=dragActive;pointerDown=null;
+    if(!wasDrag&&started)pickProject(e.clientX,e.clientY);
+  });
+  $('#scene').addEventListener('pointercancel',()=>{pointerDown=null;dragActive=false});
+}
+function pickProject(x,y){
+  const pointer=new THREE.Vector2((x/innerWidth)*2-1,-(y/innerHeight)*2+1);
+  const ray=new THREE.Raycaster();ray.setFromCamera(pointer,camera);
+  const hits=ray.intersectObjects(projectObjects,true);
+  if(!hits.length)return;
+  let target=hits[0].object;
+  while(target&&!Number.isInteger(target.userData.project))target=target.parent;
+  if(target)showProject(target.userData.project);
+}
+
+function updateCar(dt){
+  if(!carRig)return;
+  const up=keys.w||keys.arrowup,down=keys.s||keys.arrowdown;
+  const left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright;
+  const boost=keys.shift,brake=keys.control||keys.b;
+  let target=up?(boost?24:14):down?-7:0;
+  if(brake)target=0;
+  velocity=damp(velocity,target,up||down?2.6:brake?7:1.2,dt);
+  steer=damp(steer,(right?1:0)-(left?1:0),4.8,dt);
+  const forwardSign=velocity>=0?1:-1;
+  if(Math.abs(velocity)>.12)heading+=steer*dt*(.66+Math.abs(velocity)*.047)*forwardSign;
+  carRig.rotation.y=heading;
+  const fx=Math.sin(heading),fz=Math.cos(heading);
+  carRig.position.x+=fx*velocity*dt;
+  carRig.position.z+=fz*velocity*dt;
+  carRig.position.x=clamp(carRig.position.x,-112,112);
+  carRig.position.z=clamp(carRig.position.z,-99,126);
+  carBob+=dt*(5+Math.abs(velocity)*.6);
+  carRig.position.y=.15+Math.sin(carBob)*.022*Math.min(1,Math.abs(velocity)/5);
+  if(carWheels.length){
+    const spin=velocity*dt*.75;
+    carWheels.forEach(w=>{
+      w.node.rotation.x=w.base.x+spin;
+      w.node.rotation.z=w.base.z+spin*.05;
+    });
+    frontWheels.forEach(w=>{w.rotation.y=steer*.22});
+  }
+  if(engineAudio&&soundEnabled){
+    engineAudio.osc.frequency.setTargetAtTime(44+Math.abs(velocity)*4.1,engineAudio.ctx.currentTime,.08);
+    engineAudio.filter.frequency.setTargetAtTime(130+Math.abs(velocity)*14,engineAudio.ctx.currentTime,.08);
+  }
+  $('#speed-value').textContent=String(Math.round(Math.abs(velocity)*6.2)).padStart(3,'0');
+  const s=nearestDestination();
+  if(s.section&&s.distance<12)$('#location-name').textContent=s.section.label;
+  else $('#location-name').textContent='THE CREATIVE WORLD';
+}
+
+function updateCamera(dt){
+  if(!carRig)return;
+  const followHeading=heading+cameraOrbit;
+  const distance=12.8;
+  const height=5.2+cameraPitch*6;
+  const target=new THREE.Vector3(carRig.position.x,carRig.position.y+1.1,carRig.position.z);
+  const desired=new THREE.Vector3(
+    carRig.position.x-Math.sin(followHeading)*distance,
+    carRig.position.y+height,
+    carRig.position.z-Math.cos(followHeading)*distance
+  );
+  camera.position.lerp(desired,1-Math.pow(.0008,dt));
+  camera.lookAt(target.x,target.y+cameraPitch*1.6,target.z);
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.04);
+  updateCar(dt);updateCamera(dt);
+  const t=clock.elapsedTime;
+  if(templates.tree&&t<100000){
+    // Gentle movement in the environment keeps the world from feeling static.
+  }
+  modelRoots.forEach(m=>{m.object.position.y=m.baseY+Math.sin(t*1.15+m.phase)*.055});
+  renderer.render(scene,camera);
+}
+
+function resize(){
+  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+}
+
+async function boot(){
+  bindUI();initMap();addWorldArchitecture();addGrassAndFlowers();
+  // Start loading the vehicle and signature trees first; the rest stream in while the visitor can already explore.
+  const carPromise=loadAsset('car');
+  const treePromise=loadAsset('tree');
+  const essential=await Promise.all([carPromise,treePromise]);
+  buildCar(essential[0]);
+  addTrees();
+  updateLoading(60,'VEHICLE AND LANDSCAPE READY');
+  // Load the subject-specific models in the background and replace every temporary marker as soon as its GLB arrives.
+  const keysToLoad=['brain','eye','camera','phone','cat','console','controller','atom','robot','mic'];
+  let completed=0;
+  const progressStep=()=>{
+    completed++;updateLoading(60+completed/keysToLoad.length*40,'LOADING 3D COLLECTION '+completed+' / '+keysToLoad.length);
+  };
+  const jobs=keysToLoad.map(async key=>{await loadAsset(key);progressStep()});
+  const firstWait=Promise.race([Promise.all(jobs),new Promise(resolve=>setTimeout(resolve,3600))]);
+  placeProjects(); // temporary display models appear immediately.
+  await firstWait;
+  // Replace the temporary project displays with real, detailed GLB assets when each model has arrived.
+  projectObjects.forEach((group,index)=>{
+    const p=projects[index],holder=group.children.find(c=>c.type==='Group');
+    if(!holder||!templates[p.asset])return;
+    const fallback=holder.children.find(o=>o.userData.fallbackMarker);
+    if(fallback)holder.remove(fallback);
+    while(holder.children.length)holder.remove(holder.children[0]);
+    const model=fitClone(templates[p.asset],2.55);
+    model.position.y+=.08;holder.add(model);modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
+  });
+  updateLoading(100,'WORLD READY');
+  worldReady=true;
+  setTimeout(()=>$('#loading').classList.add('done'),500);
+  // Models which finish after the first frame are still upgraded in place.
+  Promise.all(jobs).then(()=>{
+    projectObjects.forEach((group,index)=>{
+      const p=projects[index],holder=group.children.find(c=>c.type==='Group');
+      if(!holder||!templates[p.asset])return;
+      if(holder.userData.loadedAsset===p.asset)return;
+      while(holder.children.length)holder.remove(holder.children[0]);
+      const model=fitClone(templates[p.asset],2.55);model.position.y+=.08;holder.add(model);holder.userData.loadedAsset=p.asset;
+      modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
+    });
+  });
+  animate();
+}
+addEventListener('resize',resize);
+boot().catch(error=>{
+  console.error('Portfolio world failed to initialize',error);
+  updateLoading(100,'WORLD READY · FALLBACK MODE');
+  $('#loading').classList.add('done');
+  if(!carRig)buildCar(null);
+  placeProjects();
+  animate();
+});
