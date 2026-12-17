@@ -155,6 +155,7 @@ let dragActive = false;
 let lastPointerMove = 0;
 let engineAudio = null;
 let soundEnabled = false;
+window.__portfolioDebug = { keys, get started(){return started}, get car(){return carRig ? {x:carRig.position.x,z:carRig.position.z} : null}, get velocity(){return velocity}, get frame(){return clock.elapsedTime}, get sections(){return sectionObjects.length}, get projects(){return projectObjects.length} };
 
 function updateLoading(percent, status) {
   const progress = $('#load-progress');
