@@ -218,45 +218,91 @@ function createFallbackCar() {
   return group;
 }
 
+function createVehicleWheelAssemblies(size) {
+  const tireMaterial = new THREE.MeshStandardMaterial({color:0x171b19,roughness:.9,metalness:.02});
+  const rubberSide = new THREE.MeshStandardMaterial({color:0x27302c,roughness:.72,metalness:.1});
+  const rimMaterial = new THREE.MeshStandardMaterial({color:0xc5c9bd,metalness:.86,roughness:.24});
+  const innerMaterial = new THREE.MeshStandardMaterial({color:0x26332d,metalness:.72,roughness:.3});
+  const radius = Math.max(.36,Math.min(.48,size.y*.32));
+  const halfWidth = size.x*.425;
+  const axleOffset = size.z*.30;
+  const width = .29;
+  for (const z of [-axleOffset,axleOffset]) {
+    for (const x of [-halfWidth,halfWidth]) {
+      const steering = new THREE.Group();
+      steering.position.set(x,radius*.94,z);
+      carRig.add(steering);
+      const wheel = new THREE.Group();
+      steering.add(wheel);
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,width,40,1),tireMaterial);
+      tire.rotation.z = Math.PI/2;
+      tire.castShadow = false;
+      wheel.add(tire);
+      for (const side of [-1,1]) {
+        const face = new THREE.Mesh(new THREE.CylinderGeometry(radius*.73,radius*.73,.028,36),innerMaterial);
+        face.rotation.z = Math.PI/2;
+        face.position.x = side*(width*.46);
+        wheel.add(face);
+        const lip = new THREE.Mesh(new THREE.TorusGeometry(radius*.68,.035,8,40),rimMaterial);
+        lip.rotation.y = Math.PI/2;
+        lip.position.x = side*(width*.53);
+        wheel.add(lip);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius*.2,radius*.2,.06,24),rimMaterial);
+        hub.rotation.z = Math.PI/2;
+        hub.position.x = side*(width*.55);
+        wheel.add(hub);
+        for (let k=0;k<5;k++) {
+          const spoke = new THREE.Mesh(new THREE.BoxGeometry(.045,.055,radius*1.02),rimMaterial);
+          spoke.rotation.x = k*Math.PI*2/5;
+          spoke.position.x = side*(width*.535);
+          wheel.add(spoke);
+        }
+      }
+      wheel.traverse(o=>{if(o.isMesh)o.castShadow=false});
+      carWheels.push({node:wheel,base:wheel.rotation.clone()});
+      if (z>0) frontWheels.push(steering);
+    }
+  }
+}
+
 function buildCar(source) {
+  carWheels = [];
+  frontWheels = [];
   carRig = new THREE.Group();
-  carRig.position.set(0, .15, -7);
+  carRig.position.set(0,.15,-7);
   scene.add(carRig);
   let model;
   if (source) {
     model = source.clone(true);
-    // The Khronos CarConcept file is authored Z-up; rotate it into the Y-up Three.js world.
-    model.rotation.x = -Math.PI / 2;
+    // glTF models are Y-up; retain the authored vehicle orientation.
     model.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
     const center = bounds.getCenter(new THREE.Vector3());
-    const scale = 4.9 / Math.max(size.x, size.z, .001);
+    const scale = 4.9 / Math.max(size.x,size.z,.001);
     model.scale.setScalar(scale);
-    model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+    model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
     model.updateMatrixWorld(true);
-    model.traverse(o => {
+    model.traverse(o=>{
       if (!o.isMesh) return;
       o.castShadow = false;
       o.receiveShadow = false;
-      if (o.name && /^Wheel(Front|Rear)/i.test(o.name)) {
-        carWheels.push({node: o, base: o.rotation.clone()});
-        if (/^WheelFront/i.test(o.name)) frontWheels.push(o);
-      }
     });
+    carRig.add(model);
+    createVehicleWheelAssemblies(size.clone().multiplyScalar(scale));
   } else {
     model = createFallbackCar();
+    carRig.add(model);
   }
   carBody = model;
-  carRig.add(model);
-  // A soft contact shadow keeps the car visually grounded without a costly real-time shadow map.
+  // A soft contact shadow keeps the vehicle grounded without a real-time shadow map.
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(1.45, 40),
-    new THREE.MeshBasicMaterial({color: 0x283a30, transparent: true, opacity: .22, depthWrite: false})
+    new THREE.CircleGeometry(1.45,40),
+    new THREE.MeshBasicMaterial({color:0x283a30,transparent:true,opacity:.22,depthWrite:false})
   );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.scale.set(1, 1.65, 1);
-  shadow.position.set(0, .015, 0);
+  shadow.rotation.x = -Math.PI/2;
+  shadow.scale.set(1,1.65,1);
+  shadow.position.set(0,.015,0);
   carRig.add(shadow);
 }
 
