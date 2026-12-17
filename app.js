@@ -79,7 +79,6 @@ const sections = [
 ];
 
 const ASSETS = {
-  vehicle:'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb',
   car:'https://cdn.mint.gg/owned-artifacts/ccf62d51ba387661730e1a3e973722a0258295c9f859d4754fec6b9f4bd6a578',
   brain:'https://cdn.mint.gg/owned-artifacts/3d9baedfa0048146c5822d10afe9e1b92935e15fc7d230970c889ad32eab848c',
   eye:'https://cdn.mint.gg/owned-artifacts/b73fb12ed8b3bcd9817ca430bfd30ef80fc65a09293ab2f33a143c9448b9a98e',
@@ -168,7 +167,7 @@ ground.rotation.x=-Math.PI/2;ground.position.y=-.3;ground.receiveShadow=true;sce
 
 function addHillRing(){
   const colors=[0x9fae7f,0xaebe8e,0x8da178,0xc9b58f];
-  for(let i=0;i<52;i++){
+  for(let i=0;i<34;i++){
     const a=i/52*Math.PI*2;
     const r=108+Math.random()*15;
     const h=11+Math.random()*20;
@@ -330,33 +329,60 @@ function createFallbackCar(){
 }
 
 function buildCar(root){
-  carRig=new THREE.Group();carRig.position.set(0,.15,-7);scene.add(carRig);
-  const model=root?root.clone(true):createFallbackCar();
+  carRig=new THREE.Group();carRig.position.set(0,.16,-7);scene.add(carRig);
   if(root){
-    model.rotation.x=-Math.PI/2;
+    const model=root.clone(true);
     model.updateMatrixWorld(true);
-    const box=new THREE.Box3().setFromObject(model);
-    const size=box.getSize(new THREE.Vector3());
-    const targetLength=4.9;
-    const scale=targetLength/Math.max(size.x,size.z);
+    const originalBox=new THREE.Box3().setFromObject(model);
+    const originalSize=originalBox.getSize(new THREE.Vector3());
+    const originalCenter=originalBox.getCenter(new THREE.Vector3());
+    const scale=5.15/Math.max(originalSize.x,originalSize.z);
     model.scale.setScalar(scale);
-    model.position.set(-box.getCenter(new THREE.Vector3()).x*scale,-box.min.y*scale,-box.getCenter(new THREE.Vector3()).z*scale);
+    model.position.set(-originalCenter.x*scale,-originalBox.min.y*scale,-originalCenter.z*scale);
     model.updateMatrixWorld(true);
-    model.traverse(o=>{
-      if(o.isMesh){o.castShadow=true;o.receiveShadow=true}
-      if(o.name&&/^Wheel(Front|Rear)/.test(o.name)){
-        if(o.name.includes('Front'))frontWheels.push(o);
-        carWheels.push({node:o,base:o.rotation.clone()});
-      }
-    });
-    if(model.children.length===0)console.warn('Car model has no child meshes');
+    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+    carRig.add(model);
+    const size=new THREE.Vector3(originalSize.x*scale,originalSize.y*scale,originalSize.z*scale);
+    createRollingWheels(size);
+  }else{
+    const model=createFallbackCar();carRig.add(model);
   }
-  carBody=model;
-  carRig.add(model);
-  const head1=new THREE.SpotLight(0xfff0c7,3,24,.35,.7,1.5);
-  head1.position.set(-.62,.85,2.3);head1.target.position.set(-.62,.45,13);carRig.add(head1,head1.target);
-  const head2=head1.clone();head2.position.x=.62;head2.target.position.x=.62;carRig.add(head2,head2.target);
-  const tail=new THREE.PointLight(0xf07855,.25,4);tail.position.set(0,.75,-2.2);carRig.add(tail);
+  const lampMat=new THREE.MeshStandardMaterial({color:0xffe9b1,emissive:0xffd98a,emissiveIntensity:1.6});
+  for(const x of [-.68,.68]){
+    const lamp=new THREE.Mesh(new THREE.CircleGeometry(.16,18),lampMat);lamp.position.set(x,.82,2.55);carRig.add(lamp);
+    const light=new THREE.PointLight(0xffe0a8,.45,7);light.position.set(x,.8,2.7);carRig.add(light);
+  }
+}
+function createRollingWheels(size){
+  const tireMat=new THREE.MeshStandardMaterial({color:0x171b19,roughness:.88,metalness:.04});
+  const rubberSide=new THREE.MeshStandardMaterial({color:0x28312d,roughness:.72,metalness:.15});
+  const rimMat=new THREE.MeshStandardMaterial({color:0xbcc5b7,metalness:.86,roughness:.24});
+  const darkRim=new THREE.MeshStandardMaterial({color:0x29332e,metalness:.62,roughness:.34});
+  const wheelRadius=Math.max(.36,Math.min(.52,size.y*.29));
+  const halfWidth=size.x*.42;
+  const wheelZ=size.z*.31;
+  for(const z of [-wheelZ,wheelZ]){
+    for(const x of [-halfWidth,halfWidth]){
+      const steerPivot=new THREE.Group();steerPivot.position.set(x,wheelRadius+.05,z);carRig.add(steerPivot);
+      const wheel=new THREE.Group();steerPivot.add(wheel);
+      const tire=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius,wheelRadius,.29,36,1),tireMat);
+      tire.rotation.z=Math.PI/2;tire.castShadow=true;wheel.add(tire);
+      for(const side of [-1,1]){
+        const face=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.74,wheelRadius*.74,.025,36),darkRim);
+        face.rotation.z=Math.PI/2;face.position.x=side*.151;wheel.add(face);
+        const lip=new THREE.Mesh(new THREE.TorusGeometry(wheelRadius*.7,.045,8,36),rimMat);
+        lip.position.x=side*.17;lip.rotation.y=Math.PI/2;wheel.add(lip);
+        const hub=new THREE.Mesh(new THREE.CylinderGeometry(wheelRadius*.19,wheelRadius*.19,.055,24),rimMat);
+        hub.rotation.z=Math.PI/2;hub.position.x=side*.175;wheel.add(hub);
+        for(let k=0;k<5;k++){
+          const spoke=new THREE.Mesh(new THREE.BoxGeometry(.045,.055,wheelRadius*1.05),rimMat);
+          spoke.rotation.x=k*Math.PI*2/5;spoke.position.x=side*.17;wheel.add(spoke);
+        }
+      }
+      carWheels.push({node:wheel,base:wheel.rotation.clone()});
+      if(z>0)frontWheels.push(steerPivot);
+    }
+  }
 }
 
 function makeHub(section){
@@ -424,6 +450,8 @@ function createProjectObject(index){
     model.position.y+=.08;
     holder.add(model);holder.userData.loadedAsset=p.asset;
     modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
+  }else if(['globe','book','house'].includes(p.asset)){
+    const model=createCustomProjectModel(p.asset);model.scale.setScalar(.95);model.position.y=.35;holder.add(model);holder.userData.loadedAsset=p.asset;
   }else{
     const marker=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,2),materials.coral);marker.position.y=1.2;marker.castShadow=true;marker.userData.fallbackMarker=true;holder.add(marker);
   }
@@ -433,10 +461,50 @@ function createProjectObject(index){
 function placeProjects(){
   projects.forEach((p,i)=>createProjectObject(i));
 }
+function createCustomProjectModel(type){
+  const g=new THREE.Group();
+  if(type==='book'){
+    const cover=new THREE.Mesh(new THREE.BoxGeometry(1.7,.28,2.35),new THREE.MeshStandardMaterial({color:0x8f4d3b,roughness:.65}));
+    cover.position.y=.22;cover.castShadow=true;g.add(cover);
+    const pages=new THREE.Mesh(new THREE.BoxGeometry(1.58,.23,2.22),new THREE.MeshStandardMaterial({color:0xf4e8c9,roughness:.95}));
+    pages.position.set(.035,.25,0);g.add(pages);
+    const spine=new THREE.Mesh(new THREE.BoxGeometry(.12,.32,2.36),materials.brass);spine.position.set(-.8,.22,0);g.add(spine);
+    for(let i=0;i<3;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.9,.018,.025),materials.brass);line.position.set(.1,.38,-.48+i*.32);g.add(line)}
+    const emblem=new THREE.Mesh(new THREE.CircleGeometry(.23,24),materials.brass);emblem.position.set(.1,.39,.65);g.add(emblem);
+  }else if(type==='house'){
+    const walls=new THREE.Mesh(new THREE.BoxGeometry(1.9,1.45,1.65),new THREE.MeshStandardMaterial({color:0xe5d7bb,roughness:.8}));walls.position.y=.95;walls.castShadow=true;g.add(walls);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(1.55,.9,4),new THREE.MeshStandardMaterial({color:0x9b5b45,roughness:.7}));roof.position.y=2.12;roof.rotation.y=Math.PI/4;roof.scale.set(1,1,1.1);roof.castShadow=true;g.add(roof);
+    const door=new THREE.Mesh(new THREE.BoxGeometry(.42,.92,.06),materials.dark);door.position.set(0,.57,.85);g.add(door);
+    for(const x of [-.62,.62]){const win=new THREE.Mesh(new THREE.BoxGeometry(.45,.45,.07),new THREE.MeshStandardMaterial({color:0x84aaa5,metalness:.25,roughness:.18}));win.position.set(x,1.05,.86);g.add(win);const cross=new THREE.Mesh(new THREE.BoxGeometry(.04,.5,.08),materials.cream);cross.position.set(x,1.05,.9);g.add(cross)}
+    const chimney=new THREE.Mesh(new THREE.BoxGeometry(.26,.65,.28),materials.coral);chimney.position.set(.55,2.2,-.36);g.add(chimney);
+  }else if(type==='globe'){
+    const earth=new THREE.Group();g.add(earth);
+    const ocean=new THREE.Mesh(new THREE.SphereGeometry(1.18,48,32),new THREE.MeshStandardMaterial({color:0x5b9cac,metalness:.08,roughness:.55}));
+    earth.add(ocean);
+    const rings=[new THREE.Mesh(new THREE.TorusGeometry(1.26,.025,8,80),materials.brass),new THREE.Mesh(new THREE.TorusGeometry(1.26,.018,8,80),materials.cream)];
+    rings[0].rotation.x=Math.PI/2;rings[1].rotation.set(.55,.3,.2);rings.forEach(r=>earth.add(r));
+    for(let i=0;i<6;i++){const land=new THREE.Mesh(new THREE.SphereGeometry(1.19,28,18,0,Math.PI/2.2,.3,1.0),new THREE.MeshStandardMaterial({color:0x9fae77,roughness:1}));land.rotation.set(i*.8,i*1.1,.2);earth.add(land)}
+    earth.userData.spin=true;
+  }
+  return g;
+}
+function addHubDisplays(){
+  sections.forEach(section=>{
+    const hub=sectionObjects.find(o=>o.userData.section.id===section.id);if(!hub)return;
+    const stand=new THREE.Group();stand.position.set(0,1.1,2.1);hub.add(stand);
+    const template=templates[section.asset];
+    if(template){
+      const model=fitClone(template,2.65);stand.add(model);
+      modelRoots.push({object:model,phase:section.x*.03,baseY:model.position.y});
+    }else{
+      stand.add(createCustomProjectModel(section.asset));
+    }
+  });
+}
 function addTrees(){
   if(!templates.tree)return;
   const spots=[
-    [-70,-55],[-56,-26],[-72,12],[-65,57],[-41,88],[-17,94],[19,98],[44,88],[67,56],[72,14],[61,-28],[68,-57],
+    [-70,-55],[-56,-26],[-72,12],[-65,57],[-41,88],[19,98],[44,88],[67,56],[72,14],[61,-28],
     [-38,-74],[38,-74],[-83,33],[83,34],[-87,-31],[88,-35],[-25,76],[26,76]
   ];
   spots.forEach((p,i)=>{
@@ -451,17 +519,17 @@ function addTrees(){
 function addGrassAndFlowers(){
   const bladeGeo=new THREE.ConeGeometry(.095,.8,5);
   const grassMats=[0x617f59,0x789268,0x9cae7b,0x4c7252].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-  const bladeCounts=[420,420,420,420];
+  const bladeCounts=[250,250,250,250];
   const bladeMeshes=bladeGeo&&grassMats.map((m,i)=>new THREE.InstancedMesh(bladeGeo,m,bladeCounts[i]));
   bladeMeshes.forEach(mesh=>{mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh)});
   const dummy=new THREE.Object3D();
   const placed=[0,0,0,0];
   const flowerGeo=new THREE.SphereGeometry(.11,10,8);
   const flowerMats=[0xdba59b,0xe7d39c,0xe9e7d0,0xb6c7a2].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.8}));
-  const flowerMeshes=flowerMats.map(m=>new THREE.InstancedMesh(flowerGeo,m,75));
+  const flowerMeshes=flowerMats.map(m=>new THREE.InstancedMesh(flowerGeo,m,50));
   flowerMeshes.forEach(mesh=>{mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);scene.add(mesh)});
   const fPlaced=[0,0,0,0];
-  for(let patch=0;patch<55;patch++){
+  for(let patch=0;patch<36;patch++){
     const x=(Math.random()-.5)*178,z=(Math.random()-.5)*175;
     if(Math.abs(x)<15&&Math.abs(z)<18)continue;
     if(Math.abs(x)<53&&Math.abs(z)<58&&Math.random()<.7)continue;
@@ -474,7 +542,7 @@ function addGrassAndFlowers(){
       dummy.rotation.set(0,Math.random()*Math.PI,(Math.random()-.5)*.4);
       const scale=.65+Math.random()*.55;dummy.scale.set(scale,.65+Math.random()*.8,scale);dummy.updateMatrix();
       bladeMeshes[kind].setMatrixAt(placed[kind]++,dummy.matrix);
-      if(i%7===0){const f=Math.floor(Math.random()*4);if(fPlaced[f]<75){dummy.position.y=.62;dummy.scale.set(1,.4,1);dummy.updateMatrix();flowerMeshes[f].setMatrixAt(fPlaced[f]++,dummy.matrix)}}
+      if(i%7===0){const f=Math.floor(Math.random()*4);if(fPlaced[f]<50){dummy.position.y=.62;dummy.scale.set(1,.4,1);dummy.updateMatrix();flowerMeshes[f].setMatrixAt(fPlaced[f]++,dummy.matrix)}}
     }
   }
   bladeMeshes.forEach((mesh,i)=>{mesh.count=placed[i];mesh.instanceMatrix.needsUpdate=true});
@@ -768,7 +836,7 @@ function resize(){
 async function boot(){
   bindUI();initMap();addWorldArchitecture();addGrassAndFlowers();
   // Start loading the vehicle and signature trees first; the rest stream in while the visitor can already explore.
-  const carPromise=loadAsset('vehicle');
+  const carPromise=loadAsset('car');
   const treePromise=loadAsset('tree');
   const essential=await Promise.all([carPromise,treePromise]);
   buildCar(essential[0]);
@@ -781,13 +849,14 @@ async function boot(){
     completed++;updateLoading(60+completed/keysToLoad.length*40,'LOADING 3D COLLECTION '+completed+' / '+keysToLoad.length);
   };
   const jobs=keysToLoad.map(async key=>{await loadAsset(key);progressStep()});
-  const firstWait=Promise.race([Promise.all(jobs),new Promise(resolve=>setTimeout(resolve,3600))]);
+  const firstWait=Promise.race([Promise.all(jobs),new Promise(resolve=>setTimeout(resolve,2400))]);
   placeProjects(); // temporary display models appear immediately.
   await firstWait;
+  addHubDisplays();
   // Replace the temporary project displays with real, detailed GLB assets when each model has arrived.
   projectObjects.forEach((group,index)=>{
     const p=projects[index],holder=group.children.find(c=>c.type==='Group');
-    if(!holder||!templates[p.asset])return;
+    if(!holder||!templates[p.asset]||holder.userData.loadedAsset===p.asset)return;
     while(holder.children.length)holder.remove(holder.children[0]);
     const model=fitClone(templates[p.asset],2.55);
     model.position.y+=.08;holder.add(model);holder.userData.loadedAsset=p.asset;modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
@@ -799,8 +868,7 @@ async function boot(){
   Promise.all(jobs).then(()=>{
     projectObjects.forEach((group,index)=>{
       const p=projects[index],holder=group.children.find(c=>c.type==='Group');
-      if(!holder||!templates[p.asset])return;
-      if(holder.userData.loadedAsset===p.asset)return;
+      if(!holder||!templates[p.asset]||holder.userData.loadedAsset===p.asset)return;
       while(holder.children.length)holder.remove(holder.children[0]);
       const model=fitClone(templates[p.asset],2.55);model.position.y+=.08;holder.add(model);holder.userData.loadedAsset=p.asset;
       modelRoots.push({object:model,phase:index*.71,baseY:model.position.y});
