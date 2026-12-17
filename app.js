@@ -274,7 +274,7 @@ function createVehicleWheelAssemblies(size) {
       }
       wheel.traverse(o=>{if(o.isMesh)o.castShadow=false});
       carWheels.push({node:wheel,base:wheel.rotation.clone()});
-      if (z>0) frontWheels.push(steering);
+      if (z>0) frontWheels.push({node:steering,base:steering.rotation.clone(),axis:'y'});
     }
   }
 }
@@ -303,7 +303,7 @@ function buildCar(source) {
       o.castShadow=false;o.receiveShadow=false;
       if(o.name&&/^Wheel(Front|Rear)/i.test(o.name)){
         carWheels.push({node:o,base:o.rotation.clone()});
-        if(/^WheelFront/i.test(o.name))frontWheels.push(o);
+        if(/^WheelFront/i.test(o.name))frontWheels.push({node:o,base:o.rotation.clone(),axis:'z'});
       }
     });
     carRig.add(model);
@@ -904,7 +904,7 @@ function updateCar(dt){
     const spin=velocity*dt*1.15;
     carWheels.forEach(w=>{
       w.node.rotation.x=w.base.x+spin;
-      w.node.rotation.z=w.base.z+spin*.05;
+      w.node.rotation.z=w.base.z;
     });
     frontWheels.forEach(w=>{w.rotation.z=steer*.22});
   }
