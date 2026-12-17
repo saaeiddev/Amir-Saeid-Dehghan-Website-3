@@ -288,8 +288,8 @@ function buildCar(source) {
   let model;
   if (source) {
     model = source.clone(true);
-    // Khronos CarConcept is exported Z-up; rotate to the Y-up world used by Three.js.
-    model.rotation.x = -Math.PI / 2;
+    // Keep the Khronos CarConcept in its authored glTF Y-up orientation.
+    model.rotation.x = 0;
     model.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(model);
     const size = bounds.getSize(new THREE.Vector3());
@@ -608,19 +608,21 @@ function hydrateHubDisplays(){
 
 function addTrees(){
   if(!templates.tree)return;
-  // A small number of detailed tree instances frame the landscape without flooding the GPU with draw calls.
-  const spots=[];
-  for(let i=0;i<12;i++){
-    const a=i/12*Math.PI*2,r=143+(i%3)*4;
-    spots.push([Math.cos(a)*r,Math.sin(a)*r]);
-  }
+  const spots=[
+    [-77,-70],[-84,-34],[-86,16],[-69,65],[-35,83],[36,82],[68,66],[86,30],
+    [83,-27],[67,-68],[32,-84],[-36,-85],
+    [-150,-74],[-151,0],[-144,78],[-78,151],[5,151],[82,143],[149,72],[152,-14],[142,-92],[-4,-151]
+  ];
   spots.forEach((p,i)=>{
-    const t=templates.tree.clone(true);
-    const box=new THREE.Box3().setFromObject(t),size=box.getSize(new THREE.Vector3()),max=Math.max(size.x,size.y,size.z)||1;
-    const scale=(5.0+(i%4)*.65)/max;t.scale.setScalar(scale);
-    t.position.set(p[0],-.05,p[1]);
-    t.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
-    scene.add(t);
+    const tree=templates.tree.clone(true);
+    const bounds=new THREE.Box3().setFromObject(tree);
+    const size=bounds.getSize(new THREE.Vector3());
+    const max=Math.max(size.x,size.y,size.z)||1;
+    const scale=(4.7+(i%4)*.55)/max;
+    tree.scale.setScalar(scale);
+    tree.position.set(p[0],-.05,p[1]);
+    tree.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
+    scene.add(tree);
   });
 }
 
