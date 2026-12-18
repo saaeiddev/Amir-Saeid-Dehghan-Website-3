@@ -92,7 +92,6 @@ const ASSETS = {
   tree:'https://cdn.mint.gg/owned-artifacts/6a02fd713080a1a56221b765844fe32163035159d353650b1b3040e59a5c981e',
   atom:'https://cdn.mint.gg/owned-artifacts/c3a40d2c25163225c421f5ddbb4c246fd2e92eb123ce73c53ca9164160e2bf77',
   robot:'https://cdn.mint.gg/owned-artifacts/091afbc560cd147177475ecb1af74c926c888c2cef8885e4638ea15d9036c997',
-  mic:'https://3d-api.freegameui.net/files/models/live-handheld-mic-kit/95ab911f34d0/glb.glb?dl=1'
 };
 
 const scene = new THREE.Scene();
@@ -146,6 +145,8 @@ scene.add(sun);
 
 
 
+// Use the HTML image decoder for embedded GLB textures. This avoids ImageBitmap stalls in mobile WebKit and some GPU-backed browsers.
+if ('createImageBitmap' in window) window.createImageBitmap = undefined;
 const loader = new GLTFLoader();
 const templates = Object.create(null);
 const fittedModelCache = new Map();
@@ -557,7 +558,7 @@ function createProjectObject(index){
   scene.add(g);createPlinth(g,index);
   const holder=new THREE.Group();holder.position.y=.57;g.add(holder);
   // The books, globe and house use authored procedural 3D objects; all other projects are hydrated from GLB.
-  if(['globe','book','house'].includes(p.asset)){
+  if(['globe','book','house','mic'].includes(p.asset)){
     const model=createCustomProjectModel(p.asset);
     model.scale.setScalar(.95);model.position.y=.35;holder.add(model);
     holder.userData.loadedAsset=p.asset;
@@ -625,6 +626,23 @@ function createCustomProjectModel(type){
     const door=new THREE.Mesh(new THREE.BoxGeometry(.42,.92,.06),materials.dark);door.position.set(0,.57,.85);g.add(door);
     for(const x of [-.62,.62]){const win=new THREE.Mesh(new THREE.BoxGeometry(.45,.45,.07),new THREE.MeshStandardMaterial({color:0x84aaa5,metalness:.25,roughness:.18}));win.position.set(x,1.05,.86);g.add(win);const cross=new THREE.Mesh(new THREE.BoxGeometry(.04,.5,.08),materials.cream);cross.position.set(x,1.05,.9);g.add(cross)}
     const chimney=new THREE.Mesh(new THREE.BoxGeometry(.26,.65,.28),materials.coral);chimney.position.set(.55,2.2,-.36);g.add(chimney);
+  }else if(type==='mic'){
+    const micBody=new THREE.Mesh(new THREE.CylinderGeometry(.23,.29,.96,32),new THREE.MeshStandardMaterial({color:0x26373b,metalness:.72,roughness:.24}));
+    micBody.position.y=1.22;micBody.castShadow=true;g.add(micBody);
+    const grille=new THREE.Mesh(new THREE.SphereGeometry(.39,36,28),new THREE.MeshStandardMaterial({color:0xaebcb5,metalness:.82,roughness:.28,wireframe:true}));
+    grille.scale.y=1.1;grille.position.y=2.08;g.add(grille);
+    const headCore=new THREE.Mesh(new THREE.SphereGeometry(.35,32,24),new THREE.MeshStandardMaterial({color:0x657b79,metalness:.65,roughness:.32}));
+    headCore.scale.y=1.08;headCore.position.y=2.08;g.add(headCore);
+    for(const y of [1.85,2.08,2.31]){
+      const band=new THREE.Mesh(new THREE.TorusGeometry(.355,.025,7,40),materials.brass);
+      band.rotation.x=Math.PI/2;band.position.y=y;g.add(band);
+    }
+    const collar=new THREE.Mesh(new THREE.CylinderGeometry(.31,.25,.12,32),materials.brass);
+    collar.position.y=1.58;g.add(collar);
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(.3,.38,.16,32),materials.dark);
+    base.position.y=.72;g.add(base);
+    const switchPlate=new THREE.Mesh(new THREE.BoxGeometry(.12,.19,.045),materials.coral);
+    switchPlate.position.set(.22,1.2,.02);g.add(switchPlate);
   }else if(type==='globe'){
     const earth=new THREE.Group();g.add(earth);
     const earthMat=new THREE.MeshStandardMaterial({color:0x8bb2a8,metalness:.04,roughness:.7});
@@ -1080,7 +1098,7 @@ async function boot(){
   animate();
   setTimeout(()=>$('#loading').classList.add('done'),350);
 
-  const keysToLoad=['carProject','brain','eye','camera','phone','cat','console','controller','atom','robot','mic'];
+  const keysToLoad=['carProject','brain','eye','camera','phone','cat','console','controller','atom','robot'];
   let completed=0;
   const jobs=keysToLoad.map(async key=>{
     await loadAsset(key);
